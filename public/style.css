@@ -565,3 +565,31 @@ body.ruhig *, body.ruhig *::before, body.ruhig *::after { animation: none !impor
   .optionen.de-bilder { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .option.bild-option { min-height: 96px; padding: 4px; }
 }
+
+/* Version 5: Renntickets, Turbo Kart (aus dem Lernnest), Besuch in der Puppenstube */
+.chips { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.chips .muenzen { margin-left: 0; }
+.tickets { background: #fff; border: 2px solid #ffe08a; border-radius: 999px; padding: 6px 12px; font-size: 18px; white-space: nowrap; }
+.kart-karte { border-color: #ffe08a; }
+.kart-icon { font-size: 52px; display: flex; align-items: center; justify-content: center; }
+.tickets-gross { text-align: center; font-size: 40px; font-weight: 800; margin: 8px 0 0; }
+.lohn { font-size: 19px; font-weight: 700; color: #a8650a; margin: 4px 0; }
+.regel { background: var(--tipp-hell); color: #6b4a00; border-radius: 14px; padding: 10px 14px; }
+.kart-seite .spiel-karte { background: #fff; border-radius: var(--r); padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; box-shadow: var(--schatten); }
+.spiel-karte h2 { margin: 0 0 4px; }
+.spiel-karte p { margin: 0 0 4px; color: var(--leise); max-width: 46ch; }
+.spiel { position: relative; }
+.hud { display: flex; gap: 14px; font-size: 14px; color: var(--leise); white-space: nowrap; }
+.hud b { color: var(--text); font-size: 18px; }
+.run-platz { background: #fff; border-radius: var(--r); overflow: hidden; box-shadow: var(--schatten); }
+.run-platz canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
+.steuerung { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
+.steuerung button { width: 120px; height: 68px; border-radius: 18px; border: 2px solid var(--rand); background: #fff; color: var(--text); font-size: 30px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.steuerung button:active { background: var(--haupt-hell); border-color: var(--haupt); }
+.steuerung .item-knopf { width: 110px; font-size: 18px; font-weight: 800; background: #ffd166; color: #3a2a00; border-color: #e0a800; }
+@media (max-width: 560px) { .steuerung button { width: 92px; } .steuerung .item-knopf { width: 84px; } }
+.spiel-ende { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; background: rgba(51, 40, 58, .72); border-radius: var(--r); padding: 16px; z-index: 5; }
+.spiel-ende .dialog { text-align: center; background: #fff; border-radius: var(--r); padding: 18px 22px; max-width: 420px; }
+.spiel-ende .zahl { font-size: 52px; font-weight: 800; line-height: 1; margin: 6px 0; color: var(--haupt); }
+.freund-karte.zu-besuch { border-color: var(--akzent); background: var(--akzent-hell); }
+.zimmer-box.mampf .gast-im-zimmer, .zimmer-box.jubel .gast-im-zimmer { animation: huepf .6s ease 2; transform-box: fill-box; }

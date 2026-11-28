@@ -199,7 +199,10 @@
     s += `<rect x="34" y="30" width="96" height="76" rx="6" fill="#fff"/><rect x="40" y="36" width="84" height="64" fill="#cde7f7"/><line x1="82" y1="36" x2="82" y2="100" stroke="#fff" stroke-width="5"/><line x1="40" y1="68" x2="124" y2="68" stroke="#fff" stroke-width="5"/>`;
     s += `<path d="M30 26 L58 26 Q50 70 40 108 L30 108 Z" fill="#f58fb7"/><path d="M134 26 L106 26 Q114 70 124 108 L134 108 Z" fill="#f58fb7"/>`;
     if (st >= 1) s += `<rect x="36" y="106" width="92" height="12" rx="3" fill="#c1693c"/>` + [44, 58, 72, 86, 100, 114].map((x, i) => `<circle cx="${x + 4}" cy="102" r="6" fill="${["#e8605a", "#f6c445", "#f58fb7", "#a983e0", "#e8605a", "#f6c445"][i]}"/>`).join("");
-    for (const z of ["lichterkette", "lampe", "bild", "regal", "vase", "teppich", "bett", "pflanze", "teetisch"]) if (besitz.includes(z)) s += MOEBEL[z];
+    for (const z of ["lichterkette", "lampe", "bild", "regal", "vase", "teppich", "bett", "pflanze"]) if (besitz.includes(z)) s += MOEBEL[z];
+    // Besuch: eine Puppenfreundin steht rechts neben der eigenen Puppe, hinter dem Teetisch
+    if (o.gast) s += `<g transform="translate(262 100) scale(.56)"><g class="gast-im-zimmer">${puppeSvg(o.gast, { mood: o.gastMood || "froh", essen: o.gastEssen, nurInhalt: true })}</g></g>`;
+    if (besitz.includes("teetisch")) s += MOEBEL.teetisch;
     if (besitz.includes("kuscheltier")) s += MOEBEL.kuscheltier(besitz.includes("bett"));
     if (st >= 3) s += `<g class="glanz">${[[160, 40], [250, 30], [370, 130], [20, 150], [210, 120]].map(([x, y]) => `<path d="M${x} ${y - 8} l3 6 l6 3 l-6 3 l-3 6 l-3 -6 l-6 -3 l6 -3 Z" fill="#f6d44b"/>`).join("")}</g>`;
     s += `<g transform="translate(128 60) scale(.72)"><g class="puppe-im-zimmer">${puppeSvg(p, { mood: o.mood, traegt: o.traegt, essen: o.essen, winter: o.winter, nurInhalt: true })}</g></g>`;
