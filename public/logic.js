@@ -537,35 +537,35 @@
     ],
     kleider: [
       { id: "kleid", name: "Kleid", icon: "👗", preis: 0 },
-      { id: "latzhose", name: "Latzhose", icon: "👖", preis: 15 },
-      { id: "sport", name: "Sportsachen", icon: "👟", preis: 15 },
-      { id: "regenjacke", name: "Regenjacke", icon: "🧥", preis: 18 },
-      { id: "schlafanzug", name: "Schlafanzug", icon: "🌙", preis: 18 },
-      { id: "ballett", name: "Ballettkleid", icon: "🩰", preis: 25 },
-      { id: "prinzessin", name: "Ballkleid", icon: "✨", preis: 40 },
+      { id: "latzhose", name: "Latzhose", icon: "👖", preis: 22 },
+      { id: "sport", name: "Sportsachen", icon: "👟", preis: 22 },
+      { id: "regenjacke", name: "Regenjacke", icon: "🧥", preis: 28 },
+      { id: "schlafanzug", name: "Schlafanzug", icon: "🌙", preis: 28 },
+      { id: "ballett", name: "Ballettkleid", icon: "🩰", preis: 40 },
+      { id: "prinzessin", name: "Ballkleid", icon: "✨", preis: 60 },
     ],
     schmuck: [
-      { id: "schleife", name: "Haarschleife", icon: "🎀", preis: 10 },
-      { id: "haarreif", name: "Haarreif", icon: "💜", preis: 12 },
-      { id: "kette", name: "Perlenkette", icon: "📿", preis: 15 },
-      { id: "blumenkranz", name: "Blumenkranz", icon: "🌼", preis: 15 },
-      { id: "brille", name: "Brille", icon: "👓", preis: 18 },
-      { id: "tasche", name: "Handtasche", icon: "👜", preis: 20 },
-      { id: "sonnenhut", name: "Sonnenhut", icon: "👒", preis: 25 },
-      { id: "krone", name: "Krone", icon: "👑", preis: 50 },
+      { id: "schleife", name: "Haarschleife", icon: "🎀", preis: 15 },
+      { id: "haarreif", name: "Haarreif", icon: "💜", preis: 18 },
+      { id: "kette", name: "Perlenkette", icon: "📿", preis: 22 },
+      { id: "blumenkranz", name: "Blumenkranz", icon: "🌼", preis: 22 },
+      { id: "brille", name: "Brille", icon: "👓", preis: 28 },
+      { id: "tasche", name: "Handtasche", icon: "👜", preis: 30 },
+      { id: "sonnenhut", name: "Sonnenhut", icon: "👒", preis: 40 },
+      { id: "krone", name: "Krone", icon: "👑", preis: 75 },
     ],
     moebel: [
-      { id: "pflanze", name: "Pflanze", icon: "🪴", preis: 12 },
-      { id: "teppich", name: "Teppich", icon: "🟣", preis: 15 },
-      { id: "bild", name: "Bild", icon: "🖼️", preis: 15 },
-      { id: "kuscheltier", name: "Kuscheltier", icon: "🧸", preis: 18 },
-      { id: "bett", name: "Puppenbett", icon: "🛏️", preis: 20 },
-      { id: "lampe", name: "Lampe", icon: "💡", preis: 20 },
-      { id: "vase", name: "Blumenvase", icon: "🌷", preis: 12 },
-      { id: "teetisch", name: "Teetisch", icon: "🫖", preis: 25 },
-      { id: "regal", name: "Regal", icon: "📚", preis: 25 },
-      { id: "puppenwagen", name: "Puppenwagen", icon: "🛒", preis: 30 },
-      { id: "lichterkette", name: "Lichterkette", icon: "✨", preis: 30 },
+      { id: "pflanze", name: "Pflanze", icon: "🪴", preis: 18 },
+      { id: "teppich", name: "Teppich", icon: "🟣", preis: 22 },
+      { id: "bild", name: "Bild", icon: "🖼️", preis: 22 },
+      { id: "kuscheltier", name: "Kuscheltier", icon: "🧸", preis: 28 },
+      { id: "bett", name: "Puppenbett", icon: "🛏️", preis: 30 },
+      { id: "lampe", name: "Lampe", icon: "💡", preis: 30 },
+      { id: "vase", name: "Blumenvase", icon: "🌷", preis: 18 },
+      { id: "teetisch", name: "Teetisch", icon: "🫖", preis: 40 },
+      { id: "regal", name: "Regal", icon: "📚", preis: 40 },
+      { id: "puppenwagen", name: "Puppenwagen", icon: "🛒", preis: 45 },
+      { id: "lichterkette", name: "Lichterkette", icon: "✨", preis: 45 },
     ],
   };
   const shopDing = (id) => SHOP.leckeres.concat(SHOP.kleider, SHOP.schmuck, SHOP.moebel).find((x) => x.id === id) || null;
@@ -588,20 +588,41 @@
   // Überraschung nach jeder Etappe: mal Edelsteine, mal ein Sticker
   function ueberraschung(s, r) {
     const x = r.f();
-    if (x < 0.32) {
+    if (x < 0.25) {
       const fehlend = STICKER.filter((k) => !s.sticker[k]);
       const id = fehlend.length && r.f() < 0.85 ? r.pick(fehlend) : r.pick(STICKER);
       s.sticker[id] = (s.sticker[id] || 0) + 1;
       return { typ: "sticker", id, neu: s.sticker[id] === 1 };
     }
-    const n = x < 0.9 ? r.int(2, 4) : 6;
+    const n = x < 0.95 ? r.int(1, 3) : 5;
     s.muenzen += n;
     return { typ: "steine", n };
   }
   const STUFEN = [{ ab: 0, name: "Kleines Puppenhaus" }, { ab: 300, name: "Puppenhaus mit Blumen" }, { ab: 1000, name: "Puppenhaus mit Regenbogen" }, { ab: 2500, name: "Glitzer-Puppenhaus" }];
   const stufe = (punkte) => { let i = 0; STUFEN.forEach((x, j) => { if (punkte >= x.ab) i = j; }); return i; };
-  // Edelsteine gibt es nicht zu schnell: 1 für eine Aufgabe auf Anhieb, 1 extra für eine Profi-Aufgabe beim Minusrechnen
-  const LOHN = { richtig: 1, spaeter: 0, profi: 1, etappe: 3, mission: 6, kette: 2, medaille: 8, punkteRichtig: 5, punkteSpaeter: 2 };
+  // Edelsteine gibt es nicht zu schnell: 1 für eine Aufgabe auf Anhieb, 1 extra für eine Profi-Aufgabe beim Minusrechnen.
+  // Seit Version 5 strenger: Etappen-Bonus nur bei guter Quote, Glitzerkette erst nach 8 Aufgaben auf Anhieb (sie reißt nie).
+  const LOHN = { richtig: 1, spaeter: 0, profi: 1, etappe: 2, etappeWenig: 0, etappeQuote: 0.6, mission: 4, kette: 2, ketteLang: 8, medaille: 6, punkteRichtig: 3, punkteSpaeter: 1, ticketQuote: 0.8 };
+  // Etappen-Bonus: 2 Edelsteine ab 60 % auf Anhieb, sonst keiner
+  const etappenLohn = (ersteRichtig, anzahl) => (anzahl && ersteRichtig >= Math.ceil(anzahl * LOHN.etappeQuote) ? LOHN.etappe : LOHN.etappeWenig);
+  // Rennticket fürs Turbo Kart: mindestens 80 % auf Anhieb (bei 5 Aufgaben: 4)
+  const ticketNoetig = (n) => Math.ceil(n * LOHN.ticketQuote);
+  function spielStart(s, heute) {
+    const t = s.tage[heute] || (s.tage[heute] = { sek: 0, aufgaben: 0, richtig: 0, etappen: 0, mission: false, haSek: 0 });
+    if (s.tickets < 1) return { ok: false, grund: "tickets" };
+    if ((t.spiele || 0) >= s.einst.spieleProTag) return { ok: false, grund: "limit" };
+    s.tickets--; t.spiele = (t.spiele || 0) + 1; s.kart.runden++;
+    return { ok: true };
+  }
+  function spielEnde(s, punkte, platz) {
+    if (platz === 1) s.kart.siege++;
+    const neu = punkte > s.kart.best;
+    if (neu) s.kart.best = Math.floor(punkte);
+    return { rekord: neu };
+  }
+  // Fächer, die die Eltern an- und abschalten können. Mindestens eines bleibt an.
+  const FAECHER = [{ id: "mathe", name: "Minus rechnen", icon: "➖" }, { id: "fr", name: "Französisch", icon: "🇫🇷" }, { id: "de", name: "Deutsch (Wörter mit ie)", icon: "📝" }];
+  const fachAn = (s, id) => !s.einst.faecher || s.einst.faecher[id] !== false;
   const HA_LOHN = (min) => (min >= 15 ? 8 : min >= 10 ? 5 : min >= 5 ? 3 : 0);
   // Profi-Aufgabe: Minus in Schritten oder mit Übergang, selbst zerlegt (Stufe 1 und 2)
   const PROFI_THEMEN = ["schritte", "zehner", "hunderter", "uebergang", "kurz"];
@@ -632,7 +653,10 @@
       besuch: null, // { datum, freund }
       freunde: {}, // freundId -> { ab, herzen }
       sticker: {}, // emoji -> Anzahl
-      einst: { etappe: 5, pauseSek: 30, pause: true, ruhig: false, vorlesen: false, toene: true },
+      einst: { etappe: 5, pauseSek: 30, pause: true, ruhig: false, vorlesen: false, toene: true, spieleProTag: 3, faecher: { mathe: true, fr: true, de: true } },
+      tickets: 0, // Renntickets fürs Turbo Kart
+      kart: { best: 0, runden: 0, siege: 0 },
+      gast: null, // { id, datum, tee }: diese Puppe ist gerade zu Besuch in der Puppenstube
       lastBackup: null, erstellt: null,
     };
   }
@@ -676,6 +700,7 @@
     if (istObj(raw.tage)) for (const t of Object.keys(raw.tage)) {
       const x = raw.tage[t]; if (!gueltigesDatum(t) || !istObj(x)) continue;
       s.tage[t] = { sek: zahl(x.sek, 0, 0), aufgaben: Math.floor(zahl(x.aufgaben, 0, 0)), richtig: Math.floor(zahl(x.richtig, 0, 0)), etappen: Math.floor(zahl(x.etappen, 0, 0)), mission: !!x.mission, haSek: zahl(x.haSek, 0, 0), perlen: Math.floor(zahl(x.perlen, 0, 0)) };
+      if (x.spiele) s.tage[t].spiele = Math.floor(zahl(x.spiele, 0, 0, 99));
     }
     if (istObj(raw.besuch) && gueltigesDatum(raw.besuch.datum) && freundById(raw.besuch.freund)) s.besuch = { datum: raw.besuch.datum, freund: raw.besuch.freund };
     if (istObj(raw.freunde)) for (const id of Object.keys(raw.freunde)) {
@@ -688,7 +713,13 @@
       s.einst.etappe = Math.floor(zahl(e.etappe, s.einst.etappe, 3, 10));
       s.einst.pauseSek = Math.floor(zahl(e.pauseSek, s.einst.pauseSek, 10, 120));
       for (const b of ["pause", "ruhig", "vorlesen", "toene"]) if (typeof e[b] === "boolean") s.einst[b] = e[b];
+      s.einst.spieleProTag = Math.floor(zahl(e.spieleProTag, s.einst.spieleProTag, 0, 20));
+      if (istObj(e.faecher)) for (const f of FAECHER) if (typeof e.faecher[f.id] === "boolean") s.einst.faecher[f.id] = e.faecher[f.id];
+      if (!FAECHER.some((f) => s.einst.faecher[f.id])) s.einst.faecher.mathe = true;
     }
+    s.tickets = Math.floor(zahl(raw.tickets, 0, 0, 99));
+    if (istObj(raw.kart)) s.kart = { best: Math.floor(zahl(raw.kart.best, 0, 0)), runden: Math.floor(zahl(raw.kart.runden, 0, 0)), siege: Math.floor(zahl(raw.kart.siege, 0, 0)) };
+    if (istObj(raw.gast) && typeof raw.gast.id === "string" && (freundById(raw.gast.id) || raw.gast.id === "camille" || raw.gast.id === "liese")) s.gast = { id: raw.gast.id, datum: gueltigesDatum(raw.gast.datum) ? raw.gast.datum : null, tee: gueltigesDatum(raw.gast.tee) ? raw.gast.tee : null };
     if (typeof raw.lastBackup === "number" && isFinite(raw.lastBackup)) s.lastBackup = raw.lastBackup;
     if (typeof raw.erstellt === "number" && isFinite(raw.erstellt)) s.erstellt = raw.erstellt;
     s.v = STAND_V;
@@ -847,7 +878,7 @@
     GEN, THEMEN, SKILL_NAMEN, ALLE_SKILLS, themaVon, themaById, makeTask, checkFeld, checkWahl, tippSchritt, kreuztSchritt,
     FREUNDE, freundById, GESCHICHTEN, geschichte,
     heuteISO, tageBis, plusTage, gueltigesDatum,
-    SHOP, shopDing, kaufe, STICKER, ueberraschung, STUFEN, stufe, LOHN, HA_LOHN, PROFI_THEMEN, istProfi, SCHULSTAND, neueMedaillen,
+    SHOP, shopDing, kaufe, STICKER, ueberraschung, STUFEN, stufe, LOHN, HA_LOHN, etappenLohn, ticketNoetig, spielStart, spielEnde, FAECHER, fachAn, PROFI_THEMEN, istProfi, SCHULSTAND, neueMedaillen,
     HAUT, HAAR, FRISUREN, FARBEN,
     defaults, migrate, record, teilStand, bereitschaft, wackelt, sterneFuer, aktualisiereOffen, fokus, aktuellerSkill, stufeFuer,
     buildEtappe, missionEtappen, besuchFuer, freundDanke,

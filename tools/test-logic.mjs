@@ -209,7 +209,7 @@ for (const roh of [null, 5, "x", [], { fortschritt: 3 }, { puppe: "x", besitz: "
 {
   const s = L.defaults();
   s.name = "Kind"; s.puppe = { name: "Rosa", haut: 2, haar: "rot", frisur: "dutt", kleid: "kleid", farbe: "mint" };
-  s.muenzen = 50; L.record(s, "e-ueber", true, "2026-11-13"); L.record(s, "stellen", false, "2026-11-13");
+  s.muenzen = 75; L.record(s, "e-ueber", true, "2026-11-13"); L.record(s, "stellen", false, "2026-11-13");
   s.tage["2026-11-13"] = { sek: 100, aufgaben: 3, richtig: 2, etappen: 1, mission: false, haSek: 600, perlen: 4 };
   s.freunde.lotta = { ab: "2026-11-13", herzen: 2 }; s.sticker["🌸"] = 2;
   const zurueck = L.migrate(JSON.parse(JSON.stringify(s)));
@@ -267,6 +267,28 @@ for (const roh of [null, 5, "x", [], { fortschritt: 3 }, { puppe: "x", besitz: "
   ok(JSON.stringify(med) === '["zahlen"]' && m.medaillen.zahlen === "2026-11-20", "Medaille bei 100 %: " + med);
   ok(L.neueMedaillen(m, "2026-11-21").length === 0, "Medaille nur einmal");
   ok(L.migrate(JSON.parse(JSON.stringify(m))).medaillen.zahlen === "2026-11-20", "Medaille übersteht Speichern und Laden");
+  // Version 5: Belohnungen strenger, Renntickets, Fächer, Besuch
+  ok(L.etappenLohn(5, 5) === 2 && L.etappenLohn(3, 5) === 2 && L.etappenLohn(2, 5) === 0 && L.etappenLohn(0, 0) === 0, "Etappen-Bonus erst ab 60 % auf Anhieb");
+  ok(L.ticketNoetig(5) === 4 && L.ticketNoetig(8) === 7 && L.ticketNoetig(3) === 3, "Rennticket ab 80 % auf Anhieb");
+  ok(L.LOHN.ketteLang === 8 && L.LOHN.mission === 4 && L.LOHN.punkteRichtig === 3, "Glitzerkette und Mission langsamer");
+  ok(L.shopDing("krone").preis === 75 && L.shopDing("prinzessin").preis === 60 && L.shopDing("keks").preis === 3, "Kleider und Möbel teurer, Teeparty bleibt günstig");
+  {
+    const k = L.defaults(); k.einst.spieleProTag = 2;
+    ok(!L.spielStart(k, "2026-11-28").ok, "ohne Ticket kein Rennen");
+    k.tickets = 5;
+    ok(L.spielStart(k, "2026-11-28").ok && L.spielStart(k, "2026-11-28").ok && k.tickets === 3, "Rennen kostet ein Ticket");
+    const r = L.spielStart(k, "2026-11-28"); ok(!r.ok && r.grund === "limit" && k.tickets === 3, "Tageslimit für Rennen");
+    ok(L.spielStart(k, "2026-11-29").ok, "am nächsten Tag geht es weiter");
+    L.spielEnde(k, 1500, 1); L.spielEnde(k, 900, 3);
+    ok(k.kart.siege === 1 && k.kart.best === 1500 && k.kart.runden === 3, "Siege und Rekord gezählt");
+    k.einst.faecher.de = false; k.gast = { id: "lotta", datum: "2026-11-28", tee: null };
+    const z = L.migrate(JSON.parse(JSON.stringify(k)));
+    ok(z.tickets === 2 && z.kart.siege === 1 && z.tage["2026-11-28"].spiele === 2 && !L.fachAn(z, "de") && L.fachAn(z, "mathe") && z.gast.id === "lotta", "Tickets, Rennen, Fächer und Besuch überstehen Speichern");
+    const alle = L.migrate({ einst: { faecher: { mathe: false, fr: false, de: false } } });
+    ok(L.fachAn(alle, "mathe"), "ein Fach bleibt immer an");
+    ok(L.fachAn(L.migrate({ einst: {} }), "de") && L.migrate({}).tickets === 0, "alte Stände: alle Fächer an, keine Tickets");
+    ok(L.migrate({ gast: { id: "quatsch" } }).gast === null && L.migrate({ gast: { id: "camille" } }).gast.id === "camille", "nur bekannte Puppen als Besuch");
+  }
   ok(L.LOHN.richtig === 1 && L.LOHN.spaeter === 0 && L.LOHN.profi === 1 && L.HA_LOHN(3) === 0 && L.HA_LOHN(15) === 8, "Belohnungen langsamer");
 }
 

@@ -1,7 +1,7 @@
 // Puppenstube: Oberfläche. Logik in logic.js, Zeichnungen in puppe.js, Erklärungen in erklaerungen.js.
 (function () {
   "use strict";
-  const L = window.PS, P = window.PS_PUPPE, ERK = window.PS_ERKLAER || {}, FR = window.PS_FR, DE = window.PS_DE, VER = window.PS_VERSION || { n: 0, date: "" };
+  const L = window.PS, P = window.PS_PUPPE, SPL = window.PS_SPIELE, ERK = window.PS_ERKLAER || {}, FR = window.PS_FR, DE = window.PS_DE, VER = window.PS_VERSION || { n: 0, date: "" };
   const TEST = window.__PS_TEST || {}; // Testschalter, nur in den automatischen Tests gesetzt
   const KEY = "puppenstube-v1", BAK = KEY + "-bak", VOR = KEY + "-vor-laden";
   const app = document.getElementById("app");
@@ -46,7 +46,10 @@
     try { const o = JSON.parse(t); if (o && o.erstellt) { S = L.migrate(o); speichern(); ui = startUi(); render(); toast("Dein Spielstand ist wieder da."); } } catch (e) { /* egal */ }
   });
   window.addEventListener("pagehide", () => { if (TEST.einfrieren) return; zeitBuchen(); try { const t = JSON.stringify(S); localStorage.setItem(KEY, t); localStorage.setItem(BAK, t); idbSchreiben(t); } catch (e) { /* egal */ } });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { zeitBuchen(); speichern(); } });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { zeitBuchen(); speichern(); if (spielCtrl) spielCtrl.pause(true); }
+    else if (spielCtrl && spielCtrl.pausiert) zeigePause();
+  });
 
   function sicherungSpeichern() {
     const daten = JSON.stringify({ app: "puppenstube", version: VER.n, gespeichert: new Date().toISOString(), stand: S });
@@ -91,6 +94,11 @@
   const freund = (id) => (id === "camille" ? FR.CAMILLE : id === "liese" ? DE.LIESE : L.freundById(id) || L.FREUNDE[0]);
   const freundStand = (id) => (id === "camille" ? S.fr && S.fr.camille : id === "liese" ? S.de && S.de.liese : S.freunde[id]);
   const freundKopf = (f, mood) => P.kopfSvg(f.look, { mood: mood || "froh" });
+  const an = (fach) => L.fachAn(S, fach);
+  // Wer schon im Freundebuch steht, darf zu Besuch kommen
+  const bekannte = () => [FR.CAMILLE, DE.LIESE].concat(L.FREUNDE).filter((f) => freundStand(f.id));
+  const gastJetzt = () => (S.gast && freundStand(S.gast.id) ? freund(S.gast.id) : null);
+  const zimmer = (extra) => P.zimmerSvg(S.puppe, Object.assign({ besitz: S.besitz, traegt: S.traegt, winter: winter(), stufe: L.stufe(S.punkte), gast: gastJetzt() ? gastJetzt().look : null }, extra));
   const skillName = (id) => L.SKILL_NAMEN[id] || id;
 
   function toast(text) {
@@ -191,7 +199,7 @@
 
   // ================= Kopfzeile =================
   function kopf(titel, zurueck) {
-    return `<header class="kopf"><h1 class="titel">${zurueck ? `<button class="zurueck" data-act="heim" aria-label="Zurück">‹</button>` : ""}${esc(titel || "Puppenstube")}</h1><div class="muenzen" aria-label="${S.muenzen} Edelsteine">💎 <b>${S.muenzen}</b></div></header>`;
+    return `<header class="kopf"><h1 class="titel">${zurueck ? `<button class="zurueck" data-act="heim" aria-label="Zurück">‹</button>` : ""}${esc(titel || "Puppenstube")}</h1><div class="chips">${S.tickets ? `<span class="tickets" aria-label="${S.tickets} Renntickets">🎟️ <b>${S.tickets}</b></span>` : ""}<div class="muenzen" aria-label="${S.muenzen} Edelsteine">💎 <b>${S.muenzen}</b></div></div></header>`;
   }
 
   // ================= Willkommen =================
@@ -240,10 +248,10 @@
     const fok = L.themaById(L.fokus(S));
     return `${kopf()}<main class="start">
       <section class="zimmer-box" data-act="stube" aria-label="Zur Puppenstube">
-        ${P.zimmerSvg(S.puppe, { besitz: S.besitz, traegt: S.traegt, winter: winter(), stufe: L.stufe(S.punkte), mood: fertig ? "jubel" : "froh" })}
+        ${zimmer({ mood: fertig ? "jubel" : "froh" })}
         <div class="sprechblase">${fertig ? `Mission geschafft! Ich bin so stolz auf dich, ${esc(S.name)}!` : fuell(GRUSS[tagIndex() % GRUSS.length])}</div>
       </section>
-      <section class="besuch karte${fertig ? " erledigt" : ""}">
+      ${an("mathe") ? `<section class="besuch karte${fertig ? " erledigt" : ""}">
         <div class="besuch-kopf">${freundKopf(f, fertig ? "jubel" : "froh")}</div>
         <div class="besuch-text">
           <h2>${fertig ? `${esc(f.name)} sagt danke! 💕` : `${esc(f.name)} ist zu Besuch`}</h2>
@@ -251,22 +259,23 @@
           <div class="etappen-punkte" aria-label="Etappen">${punkte}</div>
         </div>
         <button class="btn haupt gross" data-act="mission">${knopf}</button>
-      </section>
-      <section class="besuch karte franz-karte">
+      </section>` : ""}
+      ${an("fr") ? `<section class="besuch karte franz-karte">
         <div class="besuch-kopf">${freundKopf(FR.CAMILLE)}</div>
         <div class="besuch-text"><h2>🇫🇷 Französisch mit Camille</h2><p>Winterkleider, Farben und Zahlen bis 20. ${FR.bereitschaft(S)} % sitzen schon.</p></div>
         <button class="btn haupt gross" data-act="franz">Bonjour!</button>
-      </section>
-      <section class="besuch karte deutsch-karte">
+      </section>` : ""}
+      ${an("de") ? `<section class="besuch karte deutsch-karte">
         <div class="besuch-kopf">${freundKopf(DE.LIESE)}</div>
         <div class="besuch-text"><h2>📝 Deutsch mit Liese</h2><p>Wörter mit <span class="ie">ie</span>. ${DE.bereitschaft(S)} % sitzen schon.${S.de.wiese.length ? ` 🌼 ${S.de.wiese.length} ${S.de.wiese.length === 1 ? "Wort blüht" : "Wörter blühen"} auf deiner Wiese.` : ""}</p></div>
         <button class="btn haupt gross" data-act="deutsch">Hallo Liese!</button>
-      </section>
-      <p class="fokus-zeile">Gerade dran: ${esc(fok.icon)} <b>${esc(fok.name)}</b></p>
+      </section>` : ""}
+      ${kartKarte()}
+      ${an("mathe") ? `<p class="fokus-zeile">Gerade dran: ${esc(fok.icon)} <b>${esc(fok.name)}</b></p>` : ""}
       <section class="kacheln">
-        <button class="kachel" data-act="lernpfad"><span>🗺️</span>Lernpfad</button>
+        ${an("mathe") ? `<button class="kachel" data-act="lernpfad"><span>🗺️</span>Lernpfad</button>
         <button class="kachel" data-act="kiste" ${kiste ? "" : "disabled"}><span>🧺</span>Übe-Korb${kiste ? ` <b class="zahl-badge">${kiste}</b>` : ""}</button>
-        <button class="kachel" data-act="sogehts"><span>💡</span>So geht's</button>
+        <button class="kachel" data-act="sogehts"><span>💡</span>So geht's</button>` : ""}
         <button class="kachel" data-act="ha"><span>📚</span>Hausaufgaben-Zeit</button>
         <button class="kachel" data-act="freundebuch"><span>📒</span>Freundebuch</button>
         <button class="kachel" data-act="stube"><span>🏠</span>Puppenstube</button>
@@ -288,7 +297,7 @@
     const R = ui.runde, e = R.etappen[R.nr];
     const n = e.n || S.einst.etappe;
     R.specs = e.fach === "fr" ? FR.buildEtappe(S, { n, seed: zufall(), thema: e.thema, typ: e.typ }) : e.fach === "de" ? DE.buildEtappe(S, { n, seed: zufall(), thema: e.thema, typ: e.typ }) : L.buildEtappe(S, { n, seed: zufall(), art: e.art, thema: e.thema, skill: e.skill, freund: R.freund });
-    R.i = -1; R.ersteRichtig = 0; R.nochmal = 0; R.muenzenStart = S.muenzen; R.neuFrei = []; R.geschenk = null;
+    R.i = -1; R.ersteRichtig = 0; R.anzahl = R.specs.length; R.nochmal = 0; R.muenzenStart = S.muenzen; R.neuFrei = []; R.geschenk = null;
     if (!R.specs.length) { toast("Hier gibt es gerade nichts zu üben."); gehe("start"); return false; }
     return true;
   }
@@ -372,7 +381,7 @@
     if (erster) R.ersteRichtig++;
     R.fertig = true; R.geholfen = false;
     let kette = false;
-    if (!geholfen) { T.perlen = (T.perlen || 0) + 1; if (T.perlen % 5 === 0) { S.muenzen += L.LOHN.kette; kette = true; } }
+    if (erster) { T.perlen = (T.perlen || 0) + 1; if (T.perlen % L.LOHN.ketteLang === 0) { S.muenzen += L.LOHN.kette; kette = true; } }
     R.lob = R.fehler === 0 ? pick(LOB) : pick(LOB_SPAETER);
     if (geholfen) R.lob = "Das üben wir gleich noch einmal.";
     R.gelernt = geholfen || R.fehler > 0;
@@ -391,11 +400,14 @@
   }
   function etappeFertig() {
     const R = ui.runde;
-    S.muenzen += L.LOHN.etappe;
+    // Bonus und Rennticket nur für gute Etappen, Übe-Korb ausgenommen
+    R.bonus = L.etappenLohn(R.ersteRichtig, R.anzahl); S.muenzen += R.bonus;
+    R.ticket = R.typ !== "kiste" && R.ersteRichtig >= L.ticketNoetig(R.anzahl) ? 1 : 0;
     if (R.mission) {
       const T = tag(); T.etappen = Math.max(T.etappen, R.nr + 1);
-      if (R.nr + 1 >= R.etappen.length) { T.mission = true; S.muenzen += L.LOHN.mission; R.dank = L.freundDanke(S, R.freund, heute()); }
+      if (R.nr + 1 >= R.etappen.length) { T.mission = true; S.muenzen += L.LOHN.mission; R.ticket++; R.dank = L.freundDanke(S, R.freund, heute()); }
     }
+    S.tickets = Math.min(99, S.tickets + R.ticket);
     // Französisch-Runde fertig: Camille bedankt sich und schreibt ins Freundebuch
     const frFertig = R.etappen.every((e) => e.fach === "fr") && R.nr + 1 >= R.etappen.length;
     if (frFertig) {
@@ -508,8 +520,8 @@
   const tastatur = () => `<div class="tasten" role="group" aria-label="Zahlen">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map((d) => `<button class="taste" data-act="taste" data-arg="${d}">${d}</button>`).join("")}<button class="taste weg" data-act="taste" data-arg="weg" aria-label="Löschen">⌫</button><button class="taste" data-act="taste" data-arg="0">0</button><button class="taste ok" data-act="taste" data-arg="ok" aria-label="Prüfen">✓</button></div>`;
 
   function kette() {
-    const n = (tagLesen().perlen || 0) % 5;
-    return `<div class="kette" aria-label="Glitzerkette: ${n} von 5 Perlen">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? "an" : ""}"></i>`).join("")}</div>`;
+    const lang = L.LOHN.ketteLang, n = (tagLesen().perlen || 0) % lang;
+    return `<div class="kette" aria-label="Glitzerkette: ${n} von ${lang} Perlen">${Array.from({ length: lang }, (_, i) => `<i class="${i < n ? "an" : ""}"></i>`).join("")}</div>`;
   }
   function rundeKopf() {
     const R = ui.runde;
@@ -576,11 +588,20 @@
     return `${kopf()}<main class="mitte">
       <h1>Etappe geschafft!</h1>
       <div class="sterne" aria-label="${sterne} Sterne">${"★".repeat(sterne)}<span>${"★".repeat(3 - sterne)}</span></div>
+      ${lohnZeile(R)}
       ${frei.length ? `<p class="frei-banner">🎉 Neu auf deinem Lernpfad: ${frei.map((t) => esc(t.icon + " " + t.name)).join(", ")}</p>` : ""}
       ${g ? `<div class="geschenk offen">${g.typ === "sticker" ? `<span class="sticker-gross">${g.id}</span><p>${g.neu ? "Ein neuer Sticker für dein Album!" : "Noch ein Sticker für dein Album!"}</p>` : `<span class="sticker-gross">💎</span><p>${g.n} Edelsteine!</p>`}</div>`
         : `<button class="geschenk" data-act="geschenk" aria-label="Geschenk öffnen"><span class="paket">🎁</span><span>Tippe auf dein Geschenk!</span></button>`}
       ${g ? (weiter ? (S.einst.pause && (R.mission || R.typ === "franz" || R.typ === "deutsch") ? `<button class="btn haupt gross" data-act="bewegung">Weiter zur Bewegungspause</button>` : `<button class="btn haupt gross" data-act="naechste-etappe">Nächste Etappe</button>`) : `<button class="btn haupt gross" data-act="heim">Fertig!</button>`) : ""}
       ${g && weiter ? `<button class="btn leise-btn" data-act="heim">Für heute aufhören</button>` : ""}</main>`;
+  }
+  // Was die Etappe gebracht hat, und was für ein Rennticket fehlt (freundlich, ohne Druck)
+  function lohnZeile(R) {
+    const teile = [];
+    if (R.bonus) teile.push(`+${R.bonus} 💎 Etappen-Bonus`);
+    if (R.ticket) teile.push(`+${R.ticket} 🎟️ ${R.ticket === 1 ? "Rennticket" : "Renntickets"}`);
+    const tipp = !R.ticket && R.typ !== "kiste" ? `<p class="leise klein">Ein Rennticket gibt es ab ${L.ticketNoetig(R.anzahl)} von ${R.anzahl} auf Anhieb. Beim nächsten Mal klappt's!</p>` : "";
+    return (teile.length ? `<p class="lohn">${teile.join(" · ")}</p>` : "") + tipp;
   }
   let pauseTimer = null;
   function bewegung() {
@@ -607,9 +628,11 @@
       <div class="besuch-gross"><div class="gross-puppe klein huepf">${P.puppeSvg(f.look, { mood: "jubel" })}</div><div class="sprechblase links">Danke, ${esc(S.name)}! ${esc(f.danke)}</div></div>
       <h1>Tagesmission geschafft! 🎉</h1>
       <p class="schatz">🎁 Schatztruhe: +${L.LOHN.mission} Edelsteine</p>
+      ${lohnZeile(R)}
       <p>${R.dank && R.dank.neu ? `${esc(f.name)} hat eine Seite in dein Freundebuch geschrieben!` : `${esc(f.name)} schenkt dir ein Freundschaftsherz. ♥ ${R.dank ? R.dank.herzen : ""}`}</p>
       <p class="leise">Heute hast du ${T.richtig} Aufgaben auf Anhieb richtig gelöst.</p>
-      <button class="btn haupt gross" data-act="freund" data-arg="${esc(f.id)}">Freundebuch ansehen</button>
+      ${S.tickets ? `<button class="btn haupt gross" data-act="kart">🏎️ Zum Turbo Kart</button>` : ""}
+      <button class="btn${S.tickets ? "" : " haupt gross"}" data-act="freund" data-arg="${esc(f.id)}">Freundebuch ansehen</button>
       <button class="btn" data-act="stube">Zur Puppenstube</button></main>`;
   }
 
@@ -679,6 +702,7 @@
       <div class="besuch-gross"><div class="gross-puppe klein huepf">${P.puppeSvg(c.look, { mood: "jubel" })}</div><div class="sprechblase links">Merci, ${esc(S.name)}! ${esc(c.danke)}</div></div>
       <h1>Super geübt! 🎉</h1>
       ${R.etappen.length >= 3 ? `<p class="schatz">🎁 Schatztruhe: +${L.LOHN.mission} Edelsteine</p>` : ""}
+      ${lohnZeile(R)}
       <p>${R.camilleNeu ? "Camille hat eine Seite in dein Freundebuch geschrieben!" : `Camille schenkt dir ein Freundschaftsherz. ♥ ${S.fr.camille ? S.fr.camille.herzen : ""}`}</p>
       ${neu.length ? `<p><b>Neu für ${esc(puppeName())}:</b></p><div class="winter-neu">${neu.map((id) => `<span>${P.kleidBild(id)}<small>${esc(FR.zeige(FR.wortById(id)))}</small></span>`).join("")}</div>` : ""}
       <button class="btn haupt gross" data-act="stube-winter">${esc(puppeName())} anziehen</button>
@@ -822,6 +846,7 @@
       <div class="besuch-gross"><div class="gross-puppe klein huepf">${P.puppeSvg(li.look, { mood: "jubel" })}</div><div class="sprechblase links">Danke, ${esc(S.name)}! ${esc(li.danke)}</div></div>
       <h1>Super geübt! 🎉</h1>
       ${R.etappen.length >= 3 ? `<p class="schatz">🎁 Schatztruhe: +${L.LOHN.mission} Edelsteine</p>` : ""}
+      ${lohnZeile(R)}
       <p>${R.lieseNeu ? "Liese hat eine Seite in dein Freundebuch geschrieben!" : `Liese schenkt dir ein Freundschaftsherz. ♥ ${S.de.liese ? S.de.liese.herzen : ""}`}</p>
       ${neu.length ? `<p><b>Neu auf deiner Wiese:</b></p><div class="winter-neu wiese-neu">${neu.map((id) => { const w = DE.wortById(id); return `<span><i class="de-bild">${esc(w.deko)}</i><small>${ieHtml(DE.zeige(w))}${gl.includes(id) ? " ✨" : ""}</small></span>`; }).join("")}</div>` : ""}
       ${gl.length ? `<p>✨ Selbst geschrieben: ${gl.map((id) => `<b>${ieHtml(DE.zeige(DE.wortById(id)))}</b>`).join(", ")}</p>` : ""}
@@ -931,7 +956,8 @@
     const reiter = ui.reiter || "leckeres";
     const st = L.stufe(S.punkte), naechste = L.STUFEN[st + 1];
     let laden = "";
-    if (reiter === "winter") laden = winterLaden();
+    if (reiter === "besuch") laden = besuchLaden();
+    else if (reiter === "winter") laden = winterLaden();
     else if (reiter === "wiese") laden = wieseHtml();
     else if (reiter === "frisur") {
       const e = S.puppe;
@@ -951,18 +977,26 @@
     }
     return `${kopf(puppeName(), true)}<main class="stube-seite">
       <section class="zimmer-box gross${ui.mood ? " " + ui.mood : ""}" data-act="streicheln" aria-label="${esc(puppeName())} kitzeln">
-        ${P.zimmerSvg(S.puppe, { besitz: S.besitz, traegt: S.traegt, winter: winter(), stufe: st, mood: ui.mood || "froh", essen: ui.essen })}
+        ${zimmer({ mood: ui.mood || "froh", essen: ui.essen, gastMood: ui.gastMood || (ui.mood === "mampf" && ui.gastIsst ? "mampf" : "froh"), gastEssen: ui.gastIsst ? ui.essen : null })}
         ${ui.sagt ? `<div class="sprechblase">${esc(ui.sagt)}</div>` : ""}
         ${ui.mood === "jubel" ? `<div class="herzen" aria-hidden="true"><i>❤</i><i>❤</i><i>❤</i></div>` : ""}
       </section>
       <p class="leise mitte-text">${esc(L.STUFEN[st].name)}. ${naechste ? `Noch ${naechste.ab - S.punkte} Punkte, dann wird die Puppenstube noch schöner.` : "Schöner geht es nicht!"}</p>
-      <nav class="reiter">${[["leckeres", "🍓 Teeparty"], ["kleider", "👗 Kleider"], ["winter", "❄️ Winter"], ["wiese", "🌼 Wiese"], ["schmuck", "🎀 Schmuck"], ["moebel", "🛋️ Möbel"], ["frisur", "✂️ Frisieren"]].map(([id, n]) => `<button class="${reiter === id ? "aktiv" : ""}" data-act="stube-reiter" data-arg="${id}">${n}</button>`).join("")}</nav>
+      <nav class="reiter">${[["besuch", "💌 Besuch"], ["leckeres", "🍓 Teeparty"], ["kleider", "👗 Kleider"], ["winter", "❄️ Winter"], ["wiese", "🌼 Wiese"], ["schmuck", "🎀 Schmuck"], ["moebel", "🛋️ Möbel"], ["frisur", "✂️ Frisieren"]].map(([id, n]) => `<button class="${reiter === id ? "aktiv" : ""}" data-act="stube-reiter" data-arg="${id}">${n}</button>`).join("")}</nav>
       ${laden}</main>`;
   }
+  // Besuch einladen: Freundinnen und Freunde aus dem Freundebuch kommen in die Puppenstube
+  function besuchLaden() {
+    const liste = bekannte(), g = gastJetzt();
+    if (!liste.length) return `<p class="leise mitte-text">Hilf bei der Tagesmission. Wer dir danach ins Freundebuch schreibt, kann dich hier besuchen.</p>`;
+    return `<p class="leise mitte-text">${g ? `${esc(g.name)} ist gerade bei ${esc(puppeName())} zu Besuch. Lade ${g.sie === false ? "ihn" : "sie"} zur Teeparty ein!` : "Wen lädst du ein?"}</p>
+      <div class="freunde">${liste.map((f) => `<button class="freund-karte${g && g.id === f.id ? " zu-besuch" : ""}" data-act="einladen" data-arg="${f.id}">${freundKopf(f)}<b>${esc(f.name)}</b><small>${g && g.id === f.id ? "ist da · verabschieden" : "einladen"}</small></button>`).join("")}</div>
+      <p class="leise klein mitte-text">Zur Teeparty mit Besuch gibt es einmal am Tag ein Freundschaftsherz.</p>`;
+  }
   let moodTimer = null;
-  function puppeReagiert(mood, sagt, ms, essen) {
-    ui.mood = mood; ui.sagt = sagt; ui.essen = essen || null; render();
-    clearTimeout(moodTimer); moodTimer = setTimeout(() => { if (ui.ansicht === "stube") { ui.mood = null; ui.sagt = null; ui.essen = null; render(); } }, ms || 2200);
+  function puppeReagiert(mood, sagt, ms, essen, gast) {
+    ui.mood = mood; ui.sagt = sagt; ui.essen = essen || null; ui.gastMood = (gast && gast.mood) || null; ui.gastIsst = !!(gast && gast.isst); render();
+    clearTimeout(moodTimer); moodTimer = setTimeout(() => { if (ui.ansicht === "stube") { ui.mood = null; ui.sagt = null; ui.essen = null; ui.gastMood = null; ui.gastIsst = false; render(); } }, ms || 2200);
   }
 
   // ================= Hausaufgaben-Zeit =================
@@ -1023,6 +1057,80 @@
     speichern(); render(); if (lohn) { konfetti(); ton(12, "glitzer"); }
   }
 
+  // ================= Turbo Kart (aus dem Lernnest übernommen) =================
+  // Ein Rennen kostet ein Rennticket. Tickets gibt es für Etappen mit 80 % auf Anhieb und für die Tagesmission.
+  const restRennen = () => Math.max(0, S.einst.spieleProTag - (tagLesen().spiele || 0));
+  function kartKarte() {
+    if (!S.einst.spieleProTag) return "";
+    const rest = restRennen();
+    const text = S.tickets ? (rest ? `Du hast ${S.tickets} ${S.tickets === 1 ? "Rennticket" : "Renntickets"}. Heute gehen noch ${rest} Rennen.` : "Für heute ist die Rennbahn zu. Morgen geht es weiter!")
+      : `Renntickets gibt es für Etappen mit ${L.ticketNoetig(S.einst.etappe)} von ${S.einst.etappe} auf Anhieb und für die Tagesmission.`;
+    return `<section class="besuch karte kart-karte"><div class="besuch-kopf kart-icon" aria-hidden="true">🏎️</div>
+      <div class="besuch-text"><h2>Turbo Kart</h2><p>${text}</p></div>
+      <button class="btn haupt gross" data-act="kart">Zur Rennbahn</button></section>`;
+  }
+  // Gegnerinnen: die ersten drei aus dem Freundebuch, sonst Lotta, Ben und Mila
+  function kartGegner() {
+    const liste = bekannte().filter((f) => f.look);
+    for (const f of L.FREUNDE) { if (liste.length >= 3) break; if (!liste.includes(f)) liste.push(f); }
+    return liste.slice(0, 3).map((f) => ({ name: f.name, tier: "puppe", farbe: L.FARBEN[f.look.farbe], haar: L.HAAR[f.look.haar], frisur: f.look.frisur }));
+  }
+  function kartSeite() {
+    const rest = restRennen();
+    const sperre = !S.einst.spieleProTag ? "Die Rennbahn ist gerade ausgeschaltet." : !S.tickets ? `Noch kein Rennticket. Das gibt es für eine Etappe mit ${L.ticketNoetig(S.einst.etappe)} von ${S.einst.etappe} auf Anhieb.` : !rest ? "Für heute ist die Rennbahn zu. Morgen geht es weiter!" : "";
+    const g = kartGegner();
+    return `${kopf("Turbo Kart", true)}<main class="liste kart-seite">
+      <div class="besuch-gross"><div class="gross-puppe klein">${puppe("jubel")}</div><div class="sprechblase links">Ich fahre! ${esc(g.map((x) => x.name).join(", ").replace(/, ([^,]*)$/, " und $1"))} fahren gegen mich. Hilfst du mir lenken?</div></div>
+      <div class="tickets-gross">🎟️ ${S.tickets}</div>
+      <p class="leise mitte-text">Ein Rennen kostet ein Rennticket.${S.einst.spieleProTag ? ` Heute noch ${rest} Rennen.` : ""}</p>
+      ${sperre ? `<p class="regel">${sperre}</p>` : ""}
+      <article class="spiel-karte"><div><h2>Drei Runden</h2><p>Gas gibt dein Kart von selbst, du lenkst. Fragezeichen-Kisten geben Turbo oder Matsch, Glitzersterne machen schneller. Jeder Sieg macht die anderen ein bisschen stärker.</p><p>Rekord: <b>${S.kart.best}</b> · Siege: <b>${S.kart.siege}</b></p></div>
+        <button class="btn haupt gross" data-act="spiel-start" ${sperre ? "disabled" : ""}>Los!</button></article></main>`;
+  }
+  let spielCtrl = null;
+  function spielSeite() {
+    return `<header class="kopf runde-kopf"><button class="zurueck" data-act="spiel-abbrechen" aria-label="Rennen beenden">✕</button><div class="runde-info"><div class="runde-titel">Turbo Kart</div></div><div class="hud"><span>Punkte <b id="hud-punkte">0</b></span><span>Rekord <b>${S.kart.best}</b></span></div></header>
+      <main class="spiel spiel-kart"><div class="run-platz"><canvas class="spielfeld" aria-label="Rennbahn"></canvas></div>
+      <div class="steuerung"><button data-spiel="links" aria-label="Nach links">◀</button><button class="item-knopf" data-spiel="item" aria-label="Item benutzen">Item</button><button data-spiel="rechts" aria-label="Nach rechts">▶</button></div>
+      <p class="leise klein mitte-text">Halte links oder rechts gedrückt, auf der Rennbahn oder mit den Knöpfen. Item: Turbo oder Matschpfütze nach hinten.</p></main>`;
+  }
+  function spielStarten() {
+    const r = L.spielStart(S, heute());
+    if (!r.ok) { toast(r.grund === "tickets" ? "Kein Rennticket mehr. Die gibt es beim Üben." : "Für heute ist die Rennbahn zu."); gehe("kart"); return; }
+    speichern();
+    gehe("spiel", { spielNeu: true });
+  }
+  function spielStartenNachRender() {
+    const box = app.querySelector(".spiel"); if (!box || spielCtrl || !ui.spielNeu) return;
+    ui.spielNeu = false;
+    const pu = S.puppe || {};
+    spielCtrl = SPL.starte(box, {
+      art: "kart", seed: zufall(), manuell: !!TEST.spielManuell, siege: S.kart.siege, gegner: kartGegner(),
+      fahrer: { tier: "puppe", farbe: L.FARBEN[pu.farbe] || "#f58fb7", haar: L.HAAR[pu.haar], frisur: pu.frisur, schleife: S.traegt.includes("schleife") },
+      onPunkte: (z) => { const el = document.getElementById("hud-punkte"); if (el && el.textContent !== String(z.punkte)) el.textContent = z.punkte; },
+      onEnde: (erg) => spielVorbei(erg),
+    });
+  }
+  function zeigePause() {
+    const box = app.querySelector(".spiel"); if (!box || box.querySelector(".spiel-ende")) return;
+    const el = document.createElement("div"); el.className = "spiel-ende";
+    el.innerHTML = `<div class="dialog"><h2>Pause</h2><div class="knopfzeile mitte-zeile"><button class="btn haupt" data-act="spiel-weiter">Weiter</button></div></div>`;
+    box.appendChild(el);
+  }
+  function spielVorbei(erg) {
+    const r = L.spielEnde(S, erg.punkte, ui.spielAbbruch ? 0 : erg.platz);
+    speichern();
+    spielCtrl = null;
+    const box = app.querySelector(".spiel"); if (!box) return;
+    const geht = S.tickets > 0 && restRennen() > 0;
+    const grund = ui.spielAbbruch ? "Rennen beendet." : erg.zeitUm ? "Zeit um." : erg.platz === 1 ? "Sieg! Platz 1. 🏆" : `Platz ${erg.platz} von 4. Gut gefahren!`;
+    const el = document.createElement("div"); el.className = "spiel-ende";
+    el.innerHTML = `<div class="dialog" role="dialog" aria-label="Ergebnis"><p class="leise">${grund}</p><div class="zahl">${erg.punkte}</div><p>${r.rekord ? "Neuer Rekord!" : `Rekord: ${S.kart.best}`}</p><p class="leise">${erg.zeit ? `${erg.zeit.toFixed(1).replace(".", ",")} Sekunden, ` : ""}${erg.knochen} Glitzersterne gesammelt</p>
+      <div class="knopfzeile mitte-zeile">${geht ? `<button class="btn haupt" data-act="spiel-start">Noch mal (1 🎟️)</button>` : ""}<button class="btn" data-act="kart">Rennbahn</button><button class="btn" data-act="heim">Startseite</button></div></div>`;
+    box.appendChild(el);
+    const hk = app.querySelector(".tickets b"); if (hk) hk.textContent = S.tickets;
+  }
+
   // ================= Eltern-Übersicht =================
   function eltern() {
     const reiter = ui.reiter || "fortschritt";
@@ -1061,7 +1169,13 @@
       const e = S.einst;
       const sel = (id, werte, akt, fmt) => `<select id="${id}" class="eingabe klein" data-change="einst">${werte.map((w) => `<option value="${w}" ${w === akt ? "selected" : ""}>${fmt ? fmt(w) : w}</option>`).join("")}</select>`;
       const schalter = (id, an, text) => `<label class="schalter"><input type="checkbox" id="${id}" data-change="einst" ${an ? "checked" : ""}> ${text}</label>`;
-      inhalt = `<h2>Üben</h2>
+      inhalt = `<h2>Fächer</h2>
+        <p class="leise klein">Abgeschaltete Fächer verschwinden von der Startseite. Der Fortschritt bleibt gespeichert. Ein Fach bleibt immer an.</p>
+        ${L.FAECHER.map((f) => { const letztes = an(f.id) && L.FAECHER.filter((x) => an(x.id)).length === 1; return `<label class="schalter"><input type="checkbox" data-change="fach" value="${f.id}" ${an(f.id) ? "checked" : ""} ${letztes ? "disabled" : ""}> ${esc(f.icon)} ${esc(f.name)}${letztes ? ` <small class="leise">(bleibt an)</small>` : ""}</label>`; }).join("")}
+        <h2>Turbo Kart</h2>
+        <label>Rennen pro Tag ${sel("e-spiele", [0, 1, 2, 3, 5, 8], e.spieleProTag, (w) => (w ? w + " Rennen" : "Rennbahn aus"))}</label>
+        <p class="leise klein">Ein Rennen dauert etwa eine Minute und kostet ein Rennticket. Tickets gibt es für Etappen mit ${L.ticketNoetig(e.etappe)} von ${e.etappe} auf Anhieb richtig und für die Tagesmission. Bisher: ${S.kart.runden} Rennen, ${S.kart.siege} Siege, ${S.tickets} Tickets übrig.</p>
+        <h2>Üben</h2>
         <label>Aufgaben pro Etappe ${sel("e-etappe", [3, 4, 5, 6, 8], e.etappe)}</label>
         <p class="leise klein">Bei 5 Aufgaben dauert eine Etappe etwa 4 Minuten, die Tagesmission mit Pausen rund 15 Minuten.</p>
         ${schalter("e-pause", e.pause, "Bewegungspause zwischen den Etappen")}
@@ -1103,6 +1217,7 @@
   // ================= Zeichnen =================
   function render() {
     if (ui.ansicht !== "bewegung") clearInterval(pauseTimer);
+    if (spielCtrl) { spielCtrl.stopp(); spielCtrl = null; }
     if (!S.erstellt && ui.ansicht !== "willkommen") ui = startUi();
     let h = "";
     switch (ui.ansicht) {
@@ -1129,11 +1244,15 @@
       case "de-karten": h = deKarten(); break;
       case "de-regel": h = deRegel(); break;
       case "deutsch-ende": h = deutschEnde(); break;
+      case "kart": h = kartSeite(); break;
+      // Ein Rennen startet nur nach dem Bezahlen mit einem Ticket, nie durch erneutes Zeichnen
+      case "spiel": if (ui.spielNeu) h = spielSeite(); else { ui = { ansicht: "kart" }; h = kartSeite(); } break;
       default: h = start();
     }
     if (ui.sicherFrage) h += `<div class="dialog-hinter"><div class="dialog" role="dialog" aria-label="Sicherung"><h2>Spielstand sichern?</h2><p>Die Sicherungsdatei kannst du in «Dateien» ablegen. Damit geht nichts verloren.</p><div class="knopfzeile"><button class="btn haupt" data-act="sicherung">Sicherung speichern</button><button class="btn" data-act="dialog-zu">Abbrechen</button></div></div></div>`;
     document.body.classList.toggle("ruhig", !!S.einst.ruhig);
     app.innerHTML = h;
+    if (ui.ansicht === "spiel") spielStartenNachRender();
     versionAnzeigen();
     const sd = document.getElementById("sicherung-datei"); if (sd) sd.onchange = () => { if (sd.files && sd.files[0]) sicherungLaden(sd.files[0]); };
     elternKnopf();
@@ -1286,13 +1405,30 @@
         render(); return;
       }
       case "waehle": if (R && R.task.art === "wahl") pruefeWahl(R.task.optionen[Number(arg)]); return;
+      // Turbo Kart
+      case "kart": gehe("kart"); return;
+      case "spiel-start": spielStarten(); return;
+      case "spiel-weiter": { const o = app.querySelector(".spiel .spiel-ende"); if (o) o.remove(); if (spielCtrl) spielCtrl.pause(false); return; }
+      case "spiel-abbrechen": if (spielCtrl) { ui.spielAbbruch = true; spielCtrl.ende(); } else gehe("kart"); return;
+      // Besuch in der Puppenstube
+      case "einladen": {
+        const f = freund(arg); if (!freundStand(f.id)) return;
+        if (S.gast && S.gast.id === f.id) { S.gast = null; speichern(); puppeReagiert("froh", `Tschüss, ${f.name}! Komm bald wieder!`, 2000); return; }
+        S.gast = { id: f.id, datum: heute(), tee: null }; speichern(); ton(9, "glitzer");
+        puppeReagiert("jubel", pick([`Hallo ${f.name}! Schön, dass du da bist!`, `${f.name} klingelt! Komm rein!`, `Juhu, ${f.name} ist zu Besuch!`]), 2400, null, { mood: "jubel" }); return;
+      }
       // Freundebuch
       case "freundebuch": gehe("freundebuch"); return;
       case "freund": gehe("freund", { freund: arg }); return;
       // Puppenstube
       case "stube": gehe("stube", { reiter: "leckeres" }); return;
       case "stube-reiter": ui.reiter = arg; render(); return;
-      case "streicheln": if (ui.ansicht === "start") { gehe("stube", { reiter: "leckeres" }); return; } puppeReagiert("jubel", pick(["Das kitzelt!", "Hihi!", "Ich hab dich lieb!", "Noch mal!"]), 1600); return;
+      case "streicheln": {
+        if (ui.ansicht === "start") { gehe("stube", { reiter: gastJetzt() ? "besuch" : "leckeres" }); return; }
+        const g = gastJetzt();
+        if (g && Math.random() < 0.5) { puppeReagiert("froh", `${g.name}: ${pick(["Hier ist es so gemütlich!", "Spielen wir zusammen?", "Deine Puppenstube ist toll!", `Ich mag ${g.mag || "dich"}!`])}`, 2000, null, { mood: "jubel" }); return; }
+        puppeReagiert("jubel", pick(["Das kitzelt!", "Hihi!", "Ich hab dich lieb!", "Noch mal!"]), 1600); return;
+      }
       case "s-frisur": S.puppe.frisur = arg; speichern(); puppeReagiert("jubel", pick(["Wie schön!", "Die Frisur gefällt mir!", "Toll siehst du aus, sagt der Spiegel."]), 1600); return;
       case "s-haar": S.puppe.haar = arg; speichern(); render(); return;
       case "s-farbe": S.puppe.farbe = arg; speichern(); render(); return;
@@ -1310,7 +1446,13 @@
         const r = L.kaufe(S, arg);
         if (!r.ok) { if (r.grund === "muenzen") puppeReagiert(null, `Dafür fehlen noch ${r.fehlt} Edelsteine. Die bekommst du beim Rechnen!`, 2600); return; }
         speichern();
-        if (r.essen) puppeReagiert("mampf", pick(["Mmh, lecker!", "Mjam! Danke!", "Das schmeckt!", "Lecker, wie bei einer echten Teeparty!"]), 2200, d.icon);
+        if (r.essen && gastJetzt()) {
+          // Teeparty mit Besuch: einmal am Tag ein Freundschaftsherz
+          const g = gastJetzt(), x = freundStand(g.id), herz = S.gast.tee !== heute();
+          if (herz) { x.herzen++; S.gast.tee = heute(); speichern(); }
+          puppeReagiert("mampf", herz ? `${g.name}: Danke für die Teeparty! Ich schenke dir ein Herz. ♥ ${x.herzen}` : `${g.name}: Mmh, lecker! Danke!`, 2600, d.icon, { isst: true });
+          if (herz) { konfetti(); ton(12, "glitzer"); }
+        } else if (r.essen) puppeReagiert("mampf", pick(["Mmh, lecker!", "Mjam! Danke!", "Das schmeckt!", "Lecker, wie bei einer echten Teeparty!"]), 2200, d.icon);
         else { puppeReagiert("jubel", L.SHOP.moebel.includes(d) ? "Wie schön meine Puppenstube wird!" : "Steht mir das?", 2000); konfetti(); }
         return;
       }
@@ -1380,6 +1522,11 @@
       if (t.id === "e-toene") e2.toene = t.checked;
       if (t.id === "e-ruhig") e2.ruhig = t.checked;
       if (t.id === "e-vorlesen") e2.vorlesen = t.checked;
+      if (t.id === "e-spiele") e2.spieleProTag = Number(t.value);
+    }
+    if (art === "fach") {
+      S.einst.faecher[t.value] = t.checked;
+      if (!L.FAECHER.some((f) => S.einst.faecher[f.id])) { S.einst.faecher[t.value] = true; toast("Ein Fach bleibt immer an."); }
     }
     if (art === "fokus") S.fokus = t.value || null;
     if (art === "schule") { S.schule = t.value; if (S.fokus && L.THEMEN.findIndex((x) => x.id === S.fokus) < L.THEMEN.findIndex((x) => x.id === S.schule)) S.fokus = null; }
@@ -1395,7 +1542,7 @@
 
   // Für die Tests: lesender Zugriff
   window.__PS = {
-    stand: () => S, ui: () => ui, aufgabe: () => (ui.runde ? ui.runde.task : null), version: VER, speichern,
+    stand: () => S, ui: () => ui, spiel: () => spielCtrl, aufgabe: () => (ui.runde ? ui.runde.task : null), version: VER, speichern,
     // nur für Bild-Tests: eine bestimmte Aufgabe anzeigen
     zeigeFr: (spec) => { starteRunde("franz", [{ titel: "Test", fach: "fr", thema: FR.wortById(spec.wort).thema, n: 1 }], "Test"); bereiteEtappe(); ui.runde.specs = [Object.assign({ fach: "fr", stufe: 0, seed: 1 }, spec)]; naechsteAufgabe(); },
     zeigeDe: (spec) => { starteRunde("deutsch", [{ titel: "Test", fach: "de", n: 1 }], "Test"); bereiteEtappe(); ui.runde.specs = [Object.assign({ fach: "de", stufe: 0, seed: 1 }, spec)]; naechsteAufgabe(); },
