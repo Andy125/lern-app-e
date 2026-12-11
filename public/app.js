@@ -271,6 +271,7 @@
         <button class="btn haupt gross" data-act="deutsch">Hallo Liese!</button>
       </section>` : ""}
       ${kartKarte()}
+      ${tauchKarte()}
       ${an("mathe") ? `<p class="fokus-zeile">Gerade dran: ${esc(fok.icon)} <b>${esc(fok.name)}</b></p>` : ""}
       <section class="kacheln">
         ${an("mathe") ? `<button class="kachel" data-act="lernpfad"><span>🗺️</span>Lernpfad</button>
@@ -1069,6 +1070,34 @@
       <div class="besuch-text"><h2>Turbo Kart</h2><p>${text}</p></div>
       <button class="btn haupt gross" data-act="kart">Zur Rennbahn</button></section>`;
   }
+  // Tiefsee-Abenteuer: tauchen mit der eigenen Puppe, Meerestiere entdecken
+  const TD = () => window.LN_TAUCHEN;
+  function tauchKarte() {
+    if (!S.einst.spieleProTag || !TD()) return "";
+    const n = S.tauchen.entdeckt.length;
+    return `<section class="besuch karte tauch-karte"><div class="besuch-kopf kart-icon" aria-hidden="true">🐠</div>
+      <div class="besuch-text"><h2>Tiefsee-Abenteuer</h2><p>${S.tickets ? "Ein Tauchgang kostet ein Ticket." : "Tickets gibt es fürs Üben."} ${n ? `Du hast schon ${n} Meerestiere entdeckt.` : "Entdecke bunte Meerestiere!"}</p></div>
+      <button class="btn haupt gross" data-act="tauchen">Abtauchen</button></section>`;
+  }
+  function tauchSeite() {
+    const rest = restRennen();
+    const sperre = !S.einst.spieleProTag ? "Das Spielen ist gerade ausgeschaltet." : !S.tickets ? `Noch kein Ticket. Das gibt es für eine Etappe mit ${L.ticketNoetig(S.einst.etappe)} von ${S.einst.etappe} auf Anhieb.` : !rest ? "Für heute ist genug gespielt. Morgen geht es weiter!" : "";
+    return `${kopf("Tiefsee-Abenteuer", true)}<main class="liste kart-seite">
+      <div class="besuch-gross"><div class="gross-puppe klein">${puppe("jubel")}</div><div class="sprechblase links">Ich habe Taucherbrille und Schnorchel! Tauchst du mit mir zu den Fischen?</div></div>
+      <div class="tickets-gross">🎟️ ${S.tickets}</div>
+      <p class="leise mitte-text">Ein Tauchgang kostet ein Ticket.${S.einst.spieleProTag ? ` Heute noch ${rest} Spiele.` : ""}</p>
+      ${sperre ? `<p class="regel">${sperre}</p>` : ""}
+      <article class="spiel-karte"><div><h2>Ab ins Meer</h2><p>Leg den Finger aufs Wasser, dann schwimmst du dorthin. Schwimm nah an Tiere mit «?», sammle Perlen und finde Schatztruhen. Luft holst du oben oder in den Blasen.</p><p>Rekord: <b>${S.tauchen.best}</b> · Entdeckt: <b>${S.tauchen.entdeckt.length} von ${TD().TIERE.length}</b></p></div>
+        <button class="btn haupt gross" data-act="spiel-start" data-arg="tauchen" ${sperre ? "disabled" : ""}>Abtauchen!</button></article>
+      <button class="btn" data-act="album">🐠 Meeres-Album</button></main>`;
+  }
+  function album() {
+    const hat = S.tauchen.entdeckt, zonen = ["Korallenriff", "Offenes Meer", "Tiefsee"];
+    return `${kopf("Meeres-Album", true)}<main class="liste">
+      <p class="leise">${hat.length} von ${TD().TIERE.length} Meerestieren entdeckt.</p>
+      <div class="album">${TD().TIERE.map((t) => hat.indexOf(t.id) >= 0 ? `<div class="album-karte"><img class="album-bild" alt="" src="${TD().bild(t.id)}"><b>${esc(t.name)}</b><small class="leise">${zonen[t.zone]}</small><p>${esc(t.fakt)}</p></div>` : `<div class="album-karte offen"><span class="album-punkt">?</span><b>Noch nicht entdeckt</b><small class="leise">${zonen[t.zone]}</small></div>`).join("")}</div>
+      <button class="btn haupt" data-act="tauchen">Abtauchen</button></main>`;
+  }
   // Gegnerinnen: die ersten drei aus dem Freundebuch, sonst Lotta, Ben und Mila
   function kartGegner() {
     const liste = bekannte().filter((f) => f.look);
@@ -1089,21 +1118,35 @@
   }
   let spielCtrl = null;
   function spielSeite() {
+    if (ui.spielArt === "tauchen") return `<header class="kopf runde-kopf"><button class="zurueck" data-act="spiel-abbrechen" aria-label="Auftauchen">✕</button><div class="runde-info"><div class="runde-titel">Tiefsee-Abenteuer</div></div><div class="hud"><span>Punkte <b id="hud-punkte">0</b></span><span>Rekord <b>${S.tauchen.best}</b></span></div></header>
+      <main class="spiel spiel-tauchen"><div class="tauch-platz"><canvas class="spielfeld" aria-label="Meer"></canvas></div>
+      <p class="leise klein mitte-text">Finger aufs Wasser legen: Dorthin schwimmst du. Vorsicht vor Quallen!</p></main>`;
     return `<header class="kopf runde-kopf"><button class="zurueck" data-act="spiel-abbrechen" aria-label="Rennen beenden">✕</button><div class="runde-info"><div class="runde-titel">Turbo Kart</div></div><div class="hud"><span>Punkte <b id="hud-punkte">0</b></span><span>Rekord <b>${S.kart.best}</b></span></div></header>
       <main class="spiel spiel-kart"><div class="run-platz"><canvas class="spielfeld" aria-label="Rennbahn"></canvas></div>
       <div class="steuerung"><button data-spiel="links" aria-label="Nach links">◀</button><button class="item-knopf" data-spiel="item" aria-label="Item benutzen">Item</button><button data-spiel="rechts" aria-label="Nach rechts">▶</button></div>
       <p class="leise klein mitte-text">Halte links oder rechts gedrückt, auf der Rennbahn oder mit den Knöpfen. Item: Turbo oder Matschpfütze nach hinten.</p></main>`;
   }
-  function spielStarten() {
-    const r = L.spielStart(S, heute());
-    if (!r.ok) { toast(r.grund === "tickets" ? "Kein Rennticket mehr. Die gibt es beim Üben." : "Für heute ist die Rennbahn zu."); gehe("kart"); return; }
+  function spielStarten(art) {
+    art = art === "tauchen" ? "tauchen" : "kart";
+    const r = L.spielStart(S, heute(), art);
+    if (!r.ok) { toast(r.grund === "tickets" ? "Kein Ticket mehr. Die gibt es beim Üben." : "Für heute ist genug gespielt."); gehe(art === "tauchen" ? "tauchen" : "kart"); return; }
     speichern();
-    gehe("spiel", { spielNeu: true });
+    gehe("spiel", { spielNeu: true, spielArt: art });
   }
   function spielStartenNachRender() {
     const box = app.querySelector(".spiel"); if (!box || spielCtrl || !ui.spielNeu) return;
     ui.spielNeu = false;
     const pu = S.puppe || {};
+    if (ui.spielArt === "tauchen") {
+      spielCtrl = TD().starte(box, {
+        seed: zufall(), manuell: !!TEST.spielManuell, figur: "taucherin", entdeckt: S.tauchen.entdeckt,
+        farben: { haut: (L.HAUT || [])[pu.haut || 0], haar: L.HAAR[pu.haar], anzug: L.FARBEN[pu.farbe] || "#f58fb7" },
+        onPunkte: (z) => { const el = document.getElementById("hud-punkte"); if (el && el.textContent !== String(z.punkte)) el.textContent = z.punkte; },
+        onEntdeckt: (tier, neu) => { if (neu && S.tauchen.entdeckt.indexOf(tier.id) < 0) { S.tauchen.entdeckt.push(tier.id); speichern(); } },
+        onEnde: (erg) => tauchVorbei(erg),
+      });
+      return;
+    }
     spielCtrl = SPL.starte(box, {
       art: "kart", seed: zufall(), manuell: !!TEST.spielManuell, siege: S.kart.siege, gegner: kartGegner(),
       fahrer: { tier: "puppe", farbe: L.FARBEN[pu.farbe] || "#f58fb7", haar: L.HAAR[pu.haar], frisur: pu.frisur, schleife: S.traegt.includes("schleife") },
@@ -1116,6 +1159,20 @@
     const el = document.createElement("div"); el.className = "spiel-ende";
     el.innerHTML = `<div class="dialog"><h2>Pause</h2><div class="knopfzeile mitte-zeile"><button class="btn haupt" data-act="spiel-weiter">Weiter</button></div></div>`;
     box.appendChild(el);
+  }
+  function tauchVorbei(erg) {
+    const r = L.spielEnde(S, erg.punkte, 0, "tauchen");
+    speichern();
+    spielCtrl = null;
+    const box = app.querySelector(".spiel"); if (!box) return;
+    const geht = S.tickets > 0 && restRennen() > 0;
+    const name = (id) => (TD().TIERE.find((t) => t.id === id) || {}).name || id;
+    const grund = ui.spielAbbruch ? "Aufgetaucht." : erg.grund === "luft" ? "Die Luft ist alle. Ab nach oben!" : "Zeit zum Auftauchen!";
+    const el = document.createElement("div"); el.className = "spiel-ende";
+    el.innerHTML = `<div class="dialog" role="dialog" aria-label="Ergebnis"><p class="leise">${grund}</p><div class="zahl">${erg.punkte}</div><p>${r.rekord ? "Neuer Rekord!" : `Rekord: ${S.tauchen.best}`}</p><p class="leise">${erg.perlen} Perlen, ${erg.schaetze} ${erg.schaetze === 1 ? "Schatztruhe" : "Schatztruhen"}</p>${erg.neu.length ? `<p><b>Neu entdeckt: ${esc(erg.neu.map(name).join(", "))}</b></p>` : ""}
+      <div class="knopfzeile mitte-zeile">${geht ? `<button class="btn haupt" data-act="spiel-start" data-arg="tauchen">Noch mal (1 🎟️)</button>` : ""}<button class="btn" data-act="album">Album</button><button class="btn" data-act="heim">Startseite</button></div></div>`;
+    box.appendChild(el);
+    const hk = app.querySelector(".tickets b"); if (hk) hk.textContent = S.tickets;
   }
   function spielVorbei(erg) {
     const r = L.spielEnde(S, erg.punkte, ui.spielAbbruch ? 0 : erg.platz);
@@ -1245,8 +1302,10 @@
       case "de-regel": h = deRegel(); break;
       case "deutsch-ende": h = deutschEnde(); break;
       case "kart": h = kartSeite(); break;
+      case "tauchen": h = tauchSeite(); break;
+      case "album": h = album(); break;
       // Ein Rennen startet nur nach dem Bezahlen mit einem Ticket, nie durch erneutes Zeichnen
-      case "spiel": if (ui.spielNeu) h = spielSeite(); else { ui = { ansicht: "kart" }; h = kartSeite(); } break;
+      case "spiel": if (ui.spielNeu) h = spielSeite(); else { const t = ui.spielArt === "tauchen"; ui = { ansicht: t ? "tauchen" : "kart" }; h = t ? tauchSeite() : kartSeite(); } break;
       default: h = start();
     }
     if (ui.sicherFrage) h += `<div class="dialog-hinter"><div class="dialog" role="dialog" aria-label="Sicherung"><h2>Spielstand sichern?</h2><p>Die Sicherungsdatei kannst du in «Dateien» ablegen. Damit geht nichts verloren.</p><div class="knopfzeile"><button class="btn haupt" data-act="sicherung">Sicherung speichern</button><button class="btn" data-act="dialog-zu">Abbrechen</button></div></div></div>`;
@@ -1407,9 +1466,11 @@
       case "waehle": if (R && R.task.art === "wahl") pruefeWahl(R.task.optionen[Number(arg)]); return;
       // Turbo Kart
       case "kart": gehe("kart"); return;
-      case "spiel-start": spielStarten(); return;
+      case "spiel-start": spielStarten(arg); return;
+      case "tauchen": gehe("tauchen"); return;
+      case "album": gehe("album"); return;
       case "spiel-weiter": { const o = app.querySelector(".spiel .spiel-ende"); if (o) o.remove(); if (spielCtrl) spielCtrl.pause(false); return; }
-      case "spiel-abbrechen": if (spielCtrl) { ui.spielAbbruch = true; spielCtrl.ende(); } else gehe("kart"); return;
+      case "spiel-abbrechen": if (spielCtrl) { ui.spielAbbruch = true; spielCtrl.ende(); } else gehe(ui.spielArt === "tauchen" ? "tauchen" : "kart"); return;
       // Besuch in der Puppenstube
       case "einladen": {
         const f = freund(arg); if (!freundStand(f.id)) return;

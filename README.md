@@ -78,3 +78,7 @@ npm test
 - `tools/test-offline.mjs` und `tools/monkey.mjs` prüfen Offline-Betrieb und zufälliges Antippen.
 
 Bei jeder Änderung die Versionsnummer in `public/version.js` und den Cache-Namen in `public/sw.js` gemeinsam erhöhen.
+
+## Tiefsee-Abenteuer
+
+Zweites Spiel neben Turbo Kart, aus dem Lernnest übernommen (`public/tauchen.js`, unverändert). Die eigene Puppe taucht mit Taucherbrille und Schnorchel durchs Korallenriff bis in die Tiefsee, entdeckt 13 Meerestiere mit je einem kleinen Fakt, sammelt Perlen und findet Schatztruhen. Ein Tauchgang kostet wie ein Rennen ein Ticket und zählt fürs Tageslimit. Entdeckte Tiere stehen im Meeres-Album.
