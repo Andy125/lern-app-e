@@ -97,6 +97,32 @@ await p.click("[data-act=einladen][data-arg=lotta]");
 P.ok((await S()).gast === null && (await p.locator(".gast-im-zimmer").count()) === 0, "verabschieden");
 await p.click("[data-act=heim]");
 
+// Tiefsee-Abenteuer: kostet ein Ticket, die eigene Puppe taucht, entdeckte Tiere kommen ins Album
+await p.evaluate(() => { const s = window.__PS.stand(); s.tickets = 2; for (const d of Object.keys(s.tage)) s.tage[d].spiele = 0; window.__PS.speichern(); });
+await p.reload(); await p.waitForTimeout(300);
+P.ok((await p.locator(".tauch-karte").count()) === 1, "Startseite zeigt das Tiefsee-Abenteuer");
+await p.click(".tauch-karte [data-act=tauchen]");
+await foto("8-tauchen-seite");
+const tk0 = (await S()).tickets;
+await p.click("[data-act=spiel-start][data-arg=tauchen]");
+await p.waitForTimeout(400);
+P.ok((await ansicht()) === "spiel" && (await S()).tickets === tk0 - 1 && (await S()).tauchen.runden === 1, "Tauchgang kostet ein Ticket");
+const fb = await p.locator("canvas.spielfeld").boundingBox();
+const vorher = await p.evaluate(() => window.__PS.spiel().zustand().x);
+await p.mouse.move(fb.x + fb.width * 0.9, fb.y + fb.height * 0.5); await p.mouse.down(); await p.waitForTimeout(600); await p.mouse.up();
+P.ok((await p.evaluate(() => window.__PS.spiel().zustand().x)) > vorher + 40, "Finger halten: die Puppe schwimmt dorthin");
+await p.evaluate(() => { const z = window.__PS.spiel().zustand(); const t = z.tiere.find((x) => x.art === "schildkroete"); t.tempo = 0; z.x = t.x; z.y = t.y; });
+await p.waitForTimeout(300);
+await foto("9-tauchen");
+P.ok((await S()).tauchen.entdeckt.includes("schildkroete"), "Meeresschildkröte entdeckt und gespeichert");
+await p.evaluate(() => { window.__PS.spiel().zustand().luft = 0.01; });
+await p.waitForSelector(".spiel-ende");
+P.ok((await p.textContent(".spiel-ende")).includes("Meeresschildkröte"), "Ergebnis nennt das neue Tier");
+await p.click(".spiel-ende [data-act=album]");
+P.ok((await p.locator(".album-karte").count()) === 13 && (await p.textContent("main")).includes("Strand"), "Meeres-Album mit Fakt");
+await foto("10-album");
+await p.click("[data-act=heim]");
+
 // Eltern: Deutsch und Französisch ausschalten
 await elternOeffnen(p);
 await p.click("[data-act=eltern-reiter][data-arg=einst]");

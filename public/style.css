@@ -593,3 +593,14 @@ body.ruhig *, body.ruhig *::before, body.ruhig *::after { animation: none !impor
 .spiel-ende .zahl { font-size: 52px; font-weight: 800; line-height: 1; margin: 6px 0; color: var(--haupt); }
 .freund-karte.zu-besuch { border-color: var(--akzent); background: var(--akzent-hell); }
 .zimmer-box.mampf .gast-im-zimmer, .zimmer-box.jubel .gast-im-zimmer { animation: huepf .6s ease 2; transform-box: fill-box; }
+
+/* Tiefsee-Abenteuer (aus dem Lernnest) */
+.tauch-platz { display: flex; justify-content: center; }
+.tauch-platz canvas { display: block; border-radius: 18px; touch-action: none; }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.album-karte { background: #fff; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; box-shadow: 0 4px 14px rgba(120, 60, 120, .1); }
+.album-karte p { margin: 6px 0 0; font-size: 15px; }
+.album-karte.offen { opacity: .55; }
+.album-bild { width: 100%; max-width: 180px; height: auto; border-radius: 12px; margin-bottom: 6px; }
+.album-punkt { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: #f3e8f7; margin-bottom: 4px; }
+@supports not (aspect-ratio: 1 / 1) { .album > * { margin: 0 10px 10px 0; } }
