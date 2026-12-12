@@ -88,6 +88,8 @@ P.ok(["runde", "erklaerung"].includes(await ansicht()), "Übe-Korb startet eine 
 await p.click((await ansicht()) === "runde" ? "[data-act=pause-runde]" : "[data-act=heim]");
 
 // Puppenstube: Essen, Kleid, Schmuck, Möbel, Frisieren
+// Festes Budget fürs Einkaufen, unabhängig davon, welche Aufgaben die Mission gebracht hat
+await p.evaluate(() => { window.__PS.stand().muenzen = 60; window.__PS.speichern(); });
 await p.click(".kachel[data-act=stube]");
 let m0 = (await S()).muenzen;
 await p.click("[data-act=kaufen][data-arg=keks]");

@@ -297,7 +297,7 @@
   function bereiteEtappe() {
     const R = ui.runde, e = R.etappen[R.nr];
     const n = e.n || S.einst.etappe;
-    R.specs = e.fach === "fr" ? FR.buildEtappe(S, { n, seed: zufall(), thema: e.thema, typ: e.typ }) : e.fach === "de" ? DE.buildEtappe(S, { n, seed: zufall(), thema: e.thema, typ: e.typ }) : L.buildEtappe(S, { n, seed: zufall(), art: e.art, thema: e.thema, skill: e.skill, freund: R.freund });
+    R.specs = e.fach === "fr" ? FR.buildEtappe(S, { n, seed: zufall(), thema: e.thema, typ: e.typ }) : e.fach === "de" ? DE.buildEtappe(S, { n, seed: zufall(), thema: e.thema, typ: e.typ }) : L.buildEtappe(S, { n, seed: zufall(), art: e.art, thema: e.thema, skill: e.skill, freund: R.freund, hundert: e.hundert });
     R.i = -1; R.ersteRichtig = 0; R.anzahl = R.specs.length; R.nochmal = 0; R.muenzenStart = S.muenzen; R.neuFrei = []; R.geschenk = null;
     if (!R.specs.length) { toast("Hier gibt es gerade nichts zu üben."); gehe("start"); return false; }
     return true;
@@ -1229,9 +1229,12 @@
       inhalt = `<h2>Fächer</h2>
         <p class="leise klein">Abgeschaltete Fächer verschwinden von der Startseite. Der Fortschritt bleibt gespeichert. Ein Fach bleibt immer an.</p>
         ${L.FAECHER.map((f) => { const letztes = an(f.id) && L.FAECHER.filter((x) => an(x.id)).length === 1; return `<label class="schalter"><input type="checkbox" data-change="fach" value="${f.id}" ${an(f.id) ? "checked" : ""} ${letztes ? "disabled" : ""}> ${esc(f.icon)} ${esc(f.name)}${letztes ? ` <small class="leise">(bleibt an)</small>` : ""}</label>`; }).join("")}
-        <h2>Turbo Kart</h2>
-        <label>Rennen pro Tag ${sel("e-spiele", [0, 1, 2, 3, 5, 8], e.spieleProTag, (w) => (w ? w + " Rennen" : "Rennbahn aus"))}</label>
-        <p class="leise klein">Ein Rennen dauert etwa eine Minute und kostet ein Rennticket. Tickets gibt es für Etappen mit ${L.ticketNoetig(e.etappe)} von ${e.etappe} auf Anhieb richtig und für die Tagesmission. Bisher: ${S.kart.runden} Rennen, ${S.kart.siege} Siege, ${S.tickets} Tickets übrig.</p>
+        <h2>Minus rechnen</h2>
+        <label class="schalter"><input type="checkbox" id="e-hunderter" data-change="einst" ${e.hunderter !== false ? "checked" : ""}> 🏰 Extra üben: über den Hunderter</label>
+        <p class="leise klein">In jeder Tagesmission kommen bis zu 5 Aufgaben über den Hunderter dazu, zum Beispiel 403 − 5, 520 − 40 und die Zahlenraupe rückwärts. Beim ersten Mal erklärt die Puppe, wie es geht.</p>
+        <h2>Spiele</h2>
+        <label>Spiele pro Tag ${sel("e-spiele", [0, 1, 2, 3, 5, 8, 10], e.spieleProTag, (w) => (w ? w + (w === 1 ? " Spiel" : " Spiele") : "Spiele aus"))}</label>
+        <p class="leise klein">Gilt für Turbo Kart und Tiefsee-Abenteuer zusammen. Ein Spiel dauert etwa eine Minute und kostet ein Ticket. Tickets gibt es für Etappen mit ${L.ticketNoetig(e.etappe)} von ${e.etappe} auf Anhieb richtig und für die Tagesmission. Bisher: ${S.kart.runden} Rennen, ${S.kart.siege} Siege, ${S.tickets} Tickets übrig.</p>
         <h2>Üben</h2>
         <label>Aufgaben pro Etappe ${sel("e-etappe", [3, 4, 5, 6, 8], e.etappe)}</label>
         <p class="leise klein">Bei 5 Aufgaben dauert eine Etappe etwa 4 Minuten, die Tagesmission mit Pausen rund 15 Minuten.</p>
@@ -1584,6 +1587,7 @@
       if (t.id === "e-ruhig") e2.ruhig = t.checked;
       if (t.id === "e-vorlesen") e2.vorlesen = t.checked;
       if (t.id === "e-spiele") e2.spieleProTag = Number(t.value);
+      if (t.id === "e-hunderter") e2.hunderter = t.checked;
     }
     if (art === "fach") {
       S.einst.faecher[t.value] = t.checked;
