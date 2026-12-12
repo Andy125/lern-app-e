@@ -286,6 +286,27 @@ for (const roh of [null, 5, "x", [], { fortschritt: 3 }, { puppe: "x", besitz: "
     ok(z.tickets === 2 && z.kart.siege === 1 && z.tage["2026-11-28"].spiele === 2 && !L.fachAn(z, "de") && L.fachAn(z, "mathe") && z.gast.id === "lotta", "Tickets, Rennen, Fächer und Besuch überstehen Speichern");
     const alle = L.migrate({ einst: { faecher: { mathe: false, fr: false, de: false } } });
     ok(L.fachAn(alle, "mathe"), "ein Fach bleibt immer an");
+    // Version 7: Hunderter-Extra in jeder Tagesmission
+    {
+      const m = L.defaults();
+      const et = L.missionEtappen(m);
+      ok(et.map((e) => e.hundert).join() === "1,2,2", "Mission: 1, 2 und 2 Aufgaben über den Hunderter");
+      for (let seed = 1; seed <= 300; seed++) {
+        const alle = et.flatMap((e) => L.buildEtappe(m, { n: 5, seed, art: e.art, thema: e.thema, hundert: e.hundert }));
+        const h = alle.filter((x) => L.HUNDERTER_PLUS.includes(x.skill)).length;
+        if (h < 5 || alle.length !== 15) { ok(false, `Seed ${seed}: nur ${h} Hunderter-Aufgaben`); break; }
+        for (const x of alle.filter((y) => L.HUNDERTER_PLUS.includes(y.skill))) {
+          const t = L.makeTask(x.skill, x.stufe, x.seed);
+          if (!t || !t.felder.length) { ok(false, "Hunderter-Aufgabe ohne Felder: " + x.skill); break; }
+        }
+      }
+      ok([1, 2, 3, 4, 5].every((seed) => { const w = L.buildEtappe(m, { n: 5, seed, art: "warm", hundert: 1 }); return !L.HUNDERTER_PLUS.includes(w[0].skill) && L.HUNDERTER_PLUS.includes(w[4].skill); }), "Aufwärmen startet leicht, Hunderter-Aufgabe am Schluss");
+      m.einst.hunderter = false;
+      ok(L.missionEtappen(m).every((e) => !e.hundert), "Eltern können das Hunderter-Extra ausschalten");
+      ok(L.migrate(JSON.parse(JSON.stringify(m))).einst.hunderter === false && L.migrate({}).einst.hunderter === true, "Schalter übersteht Speichern, Standard an");
+    }
+    ok(L.defaults().einst.spieleProTag === 5 && L.migrate({ einst: { spieleProTag: 3 } }).einst.spieleProTag === 5, "Version 7: alter Standard 3 wird zu 5 Spielen am Tag");
+    ok(L.migrate({ einst: { spieleProTag: 1 } }).einst.spieleProTag === 1 && L.migrate({ einst: { spieleProTag: 3, spieleStand: 2 } }).einst.spieleProTag === 3, "selbst gewählte Zahl der Eltern bleibt");
     ok(L.fachAn(L.migrate({ einst: {} }), "de") && L.migrate({}).tickets === 0, "alte Stände: alle Fächer an, keine Tickets");
     ok(L.migrate({ gast: { id: "quatsch" } }).gast === null && L.migrate({ gast: { id: "camille" } }).gast.id === "camille", "nur bekannte Puppen als Besuch");
   }

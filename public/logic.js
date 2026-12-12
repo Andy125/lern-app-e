@@ -655,7 +655,7 @@
       besuch: null, // { datum, freund }
       freunde: {}, // freundId -> { ab, herzen }
       sticker: {}, // emoji -> Anzahl
-      einst: { etappe: 5, pauseSek: 30, pause: true, ruhig: false, vorlesen: false, toene: true, spieleProTag: 3, faecher: { mathe: true, fr: true, de: true } },
+      einst: { etappe: 5, pauseSek: 30, pause: true, ruhig: false, vorlesen: false, toene: true, spieleProTag: 5, spieleStand: 2, hunderter: true, faecher: { mathe: true, fr: true, de: true } },
       tickets: 0, // Renntickets fürs Turbo Kart
       kart: { best: 0, runden: 0, siege: 0 },
       tauchen: { best: 0, runden: 0, entdeckt: [] }, // Tiefsee-Abenteuer (tauchen.js, aus dem Lernnest)
@@ -715,8 +715,11 @@
       const e = raw.einst;
       s.einst.etappe = Math.floor(zahl(e.etappe, s.einst.etappe, 3, 10));
       s.einst.pauseSek = Math.floor(zahl(e.pauseSek, s.einst.pauseSek, 10, 120));
-      for (const b of ["pause", "ruhig", "vorlesen", "toene"]) if (typeof e[b] === "boolean") s.einst[b] = e[b];
+      for (const b of ["pause", "ruhig", "vorlesen", "toene", "hunderter"]) if (typeof e[b] === "boolean") s.einst[b] = e[b];
       s.einst.spieleProTag = Math.floor(zahl(e.spieleProTag, s.einst.spieleProTag, 0, 20));
+      // Version 7: Standard von 3 auf 5 Spiele am Tag. Alte Stände mit dem alten Standard 3 werden umgestellt,
+      // eine andere Zahl, die die Eltern selbst gewählt haben, bleibt.
+      if (e.spieleStand !== 2 && e.spieleProTag === 3) s.einst.spieleProTag = 5;
       if (istObj(e.faecher)) for (const f of FAECHER) if (typeof e.faecher[f.id] === "boolean") s.einst.faecher[f.id] = e.faecher[f.id];
       if (!FAECHER.some((f) => s.einst.faecher[f.id])) s.einst.faecher.mathe = true;
     }
@@ -844,6 +847,15 @@
       nimm(nachAlter(offenSkills.filter(gesehen)), n);
       while (wahl.length < n) wahl.push(cur);
     }
+    // Extra-Übung über den Hunderter (Version 7): die letzten Plätze bekommen Hunderter-Aufgaben,
+    // zuerst die, die am wenigsten sitzen und am längsten her sind.
+    const plus = Math.min(opt.hundert || 0, n - 1);
+    if (plus > 0 && art !== "kiste" && art !== "skill") {
+      const schon = wahl.filter((id) => HUNDERTER_PLUS.includes(id)).length;
+      const pool = r.shuffle(HUNDERTER_PLUS.slice()).sort((a, b) => st(a).box - st(b).box || (st(a).last || "").localeCompare(st(b).last || ""));
+      let k = plus - schon, j = 0;
+      for (let i = wahl.length - 1; i > 0 && k > 0; i--) if (!HUNDERTER_PLUS.includes(wahl[i])) { wahl[i] = pool[j++ % pool.length]; k--; }
+    }
     let reihe = wahl;
     if (!gruppiert && art !== "warm") {
       reihe = r.shuffle(wahl);
@@ -852,9 +864,13 @@
     return reihe.map((id) => ({ skill: id, stufe: Math.max(0, stufeFuer(st(id).box, r) - leichter), seed: r.seed(), freund: opt.freund || null }));
   }
   // Die drei Etappen der Tagesmission
+  // Minus über den Hunderter: 403 − 5, 520 − 40, ähnliche Aufgaben, Zahlenraupe rückwärts
+  const HUNDERTER_PLUS = ["e-ueber-h", "z-ueber", "aehnlich-z", "raupe"];
   function missionEtappen(s) {
     const fok = fokus(s);
-    return [{ titel: "Aufwärmen", art: "warm" }, { titel: "Neues lernen", art: "neu", thema: fok }, { titel: "Festigen", art: "mix", thema: fok }];
+    const h = s.einst.hunderter !== false;
+    // Mit Hunderter-Extra: 1 Aufgabe beim Aufwärmen, je 2 beim Neuen und beim Festigen
+    return [{ titel: "Aufwärmen", art: "warm", hundert: h ? 1 : 0 }, { titel: "Neues lernen", art: "neu", thema: fok, hundert: h && fok !== "hunderter" ? 2 : 0 }, { titel: "Festigen", art: "mix", thema: fok, hundert: h ? 2 : 0 }];
   }
   // Wer kommt heute zu Besuch? Zuerst alle, die noch nicht im Freundebuch stehen, dann reihum.
   function besuchFuer(s, heute) {
@@ -882,7 +898,7 @@
     GEN, THEMEN, SKILL_NAMEN, ALLE_SKILLS, themaVon, themaById, makeTask, checkFeld, checkWahl, tippSchritt, kreuztSchritt,
     FREUNDE, freundById, GESCHICHTEN, geschichte,
     heuteISO, tageBis, plusTage, gueltigesDatum,
-    SHOP, shopDing, kaufe, STICKER, ueberraschung, STUFEN, stufe, LOHN, HA_LOHN, etappenLohn, ticketNoetig, spielStart, spielEnde, FAECHER, fachAn, PROFI_THEMEN, istProfi, SCHULSTAND, neueMedaillen,
+    HUNDERTER_PLUS, SHOP, shopDing, kaufe, STICKER, ueberraschung, STUFEN, stufe, LOHN, HA_LOHN, etappenLohn, ticketNoetig, spielStart, spielEnde, FAECHER, fachAn, PROFI_THEMEN, istProfi, SCHULSTAND, neueMedaillen,
     HAUT, HAAR, FRISUREN, FARBEN,
     defaults, migrate, record, teilStand, bereitschaft, wackelt, sterneFuer, aktualisiereOffen, fokus, aktuellerSkill, stufeFuer,
     buildEtappe, missionEtappen, besuchFuer, freundDanke,
