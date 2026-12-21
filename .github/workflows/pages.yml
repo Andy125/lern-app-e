@@ -45,6 +45,8 @@ jobs:
         run: node tools/e2e-deutsch.mjs
       - name: Turbo Kart, Besuch und Fächer wie ein Kind
         run: node tools/e2e-kart.mjs
+      - name: Merkpilot immer offen
+        run: node tools/e2e-merkpilot.mjs
       - name: Spielstand nie verlieren
         run: node tools/e2e-speicher.mjs
       - name: iPad hochkant, quer und Handy

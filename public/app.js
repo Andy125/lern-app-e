@@ -270,6 +270,7 @@
         <div class="besuch-text"><h2>📝 Deutsch mit Liese</h2><p>Wörter mit <span class="ie">ie</span>. ${DE.bereitschaft(S)} % sitzen schon.${S.de.wiese.length ? ` 🌼 ${S.de.wiese.length} ${S.de.wiese.length === 1 ? "Wort blüht" : "Wörter blühen"} auf deiner Wiese.` : ""}</p></div>
         <button class="btn haupt gross" data-act="deutsch">Hallo Liese!</button>
       </section>` : ""}
+      ${merkKarte()}
       ${kartKarte()}
       ${tauchKarte()}
       ${an("mathe") ? `<p class="fokus-zeile">Gerade dran: ${esc(fok.icon)} <b>${esc(fok.name)}</b></p>` : ""}
@@ -1070,6 +1071,16 @@
       <div class="besuch-text"><h2>Turbo Kart</h2><p>${text}</p></div>
       <button class="btn haupt gross" data-act="kart">Zur Rennbahn</button></section>`;
   }
+  // Merkpilot: Zahlen-Bilder merken (aus dem Gedächtnis-Trainer, public/merkpilot/index.html).
+  // Immer offen: kein Ticket, keine Grenze pro Tag, auch wenn die Spiele ausgeschaltet sind.
+  function merkKarte() {
+    return `<section class="besuch karte merk-karte"><div class="besuch-kopf kart-icon" aria-hidden="true">🦊</div>
+      <div class="besuch-text"><h2>Merkpilot</h2><p>Merk dir Zahlen mit lustigen Bildern. Das darfst du immer spielen.</p></div>
+      <button class="btn haupt gross" data-act="merkpilot">Losfliegen</button></section>`;
+  }
+  function merkSeite() {
+    return `${kopf("Merkpilot", true)}<main class="merk-seite"><iframe class="merk-rahmen" src="merkpilot/index.html" title="Merkpilot"></iframe></main>`;
+  }
   // Tiefsee-Abenteuer: tauchen mit der eigenen Puppe, Meerestiere entdecken
   const TD = () => window.LN_TAUCHEN;
   function tauchKarte() {
@@ -1306,6 +1317,7 @@
       case "deutsch-ende": h = deutschEnde(); break;
       case "kart": h = kartSeite(); break;
       case "tauchen": h = tauchSeite(); break;
+      case "merkpilot": h = merkSeite(); break;
       case "album": h = album(); break;
       // Ein Rennen startet nur nach dem Bezahlen mit einem Ticket, nie durch erneutes Zeichnen
       case "spiel": if (ui.spielNeu) h = spielSeite(); else { const t = ui.spielArt === "tauchen"; ui = { ansicht: t ? "tauchen" : "kart" }; h = t ? tauchSeite() : kartSeite(); } break;
@@ -1471,6 +1483,7 @@
       case "kart": gehe("kart"); return;
       case "spiel-start": spielStarten(arg); return;
       case "tauchen": gehe("tauchen"); return;
+      case "merkpilot": gehe("merkpilot"); return;
       case "album": gehe("album"); return;
       case "spiel-weiter": { const o = app.querySelector(".spiel .spiel-ende"); if (o) o.remove(); if (spielCtrl) spielCtrl.pause(false); return; }
       case "spiel-abbrechen": if (spielCtrl) { ui.spielAbbruch = true; spielCtrl.ende(); } else gehe(ui.spielArt === "tauchen" ? "tauchen" : "kart"); return;
