@@ -605,6 +605,13 @@
   const LOHN = { richtig: 1, spaeter: 0, profi: 1, etappe: 2, etappeWenig: 0, etappeQuote: 0.6, mission: 4, kette: 2, ketteLang: 8, medaille: 6, punkteRichtig: 3, punkteSpaeter: 1, ticketQuote: 0.8 };
   // Etappen-Bonus: 2 Edelsteine ab 60 % auf Anhieb, sonst keiner
   const etappenLohn = (ersteRichtig, anzahl) => (anzahl && ersteRichtig >= Math.ceil(anzahl * LOHN.etappeQuote) ? LOHN.etappe : LOHN.etappeWenig);
+  // Turbo Kart prüft seinen Stand selbst (Level, Sterne, Zahlentor). Ohne kart.js (Logik-Tests) bleibt er unverändert erhalten.
+  function kartStand(roh) {
+    if (root.LN_KART) return root.LN_KART.standLesen(roh);
+    const s = Object.assign({}, JSON.parse(JSON.stringify(roh)));
+    for (const k of ["best", "runden", "siege"]) s[k] = typeof s[k] === "number" && s[k] > 0 ? Math.floor(s[k]) : 0;
+    return s;
+  }
   // Rennticket fürs Turbo Kart: mindestens 80 % auf Anhieb (bei 5 Aufgaben: 4)
   const ticketNoetig = (n) => Math.ceil(n * LOHN.ticketQuote);
   // art: "kart" (Turbo Kart) oder "tauchen" (Tiefsee-Abenteuer); beide kosten ein Ticket
@@ -657,7 +664,7 @@
       sticker: {}, // emoji -> Anzahl
       einst: { etappe: 5, pauseSek: 30, pause: true, ruhig: false, vorlesen: false, toene: true, spieleProTag: 5, spieleStand: 2, hunderter: true, faecher: { mathe: true, fr: true, de: true } },
       tickets: 0, // Renntickets fürs Turbo Kart
-      kart: { best: 0, runden: 0, siege: 0 },
+      kart: kartStand({}),
       tauchen: { best: 0, runden: 0, entdeckt: [] }, // Tiefsee-Abenteuer (tauchen.js, aus dem Lernnest)
       gast: null, // { id, datum, tee }: diese Puppe ist gerade zu Besuch in der Puppenstube
       lastBackup: null, erstellt: null,
@@ -724,7 +731,7 @@
       if (!FAECHER.some((f) => s.einst.faecher[f.id])) s.einst.faecher.mathe = true;
     }
     s.tickets = Math.floor(zahl(raw.tickets, 0, 0, 99));
-    if (istObj(raw.kart)) s.kart = { best: Math.floor(zahl(raw.kart.best, 0, 0)), runden: Math.floor(zahl(raw.kart.runden, 0, 0)), siege: Math.floor(zahl(raw.kart.siege, 0, 0)) };
+    if (istObj(raw.kart)) s.kart = kartStand(raw.kart);
     if (istObj(raw.tauchen)) s.tauchen = { best: Math.floor(zahl(raw.tauchen.best, 0, 0)), runden: Math.floor(zahl(raw.tauchen.runden, 0, 0)), entdeckt: Array.isArray(raw.tauchen.entdeckt) ? [...new Set(raw.tauchen.entdeckt.filter((x) => typeof x === "string" && /^[a-z]{2,20}$/.test(x)))].slice(0, 60) : [] };
     if (istObj(raw.gast) && typeof raw.gast.id === "string" && (freundById(raw.gast.id) || raw.gast.id === "camille" || raw.gast.id === "liese")) s.gast = { id: raw.gast.id, datum: gueltigesDatum(raw.gast.datum) ? raw.gast.datum : null, tee: gueltigesDatum(raw.gast.tee) ? raw.gast.tee : null };
     if (typeof raw.lastBackup === "number" && isFinite(raw.lastBackup)) s.lastBackup = raw.lastBackup;

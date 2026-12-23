@@ -1,7 +1,7 @@
 // Puppenstube: Oberfläche. Logik in logic.js, Zeichnungen in puppe.js, Erklärungen in erklaerungen.js.
 (function () {
   "use strict";
-  const L = window.PS, P = window.PS_PUPPE, SPL = window.PS_SPIELE, ERK = window.PS_ERKLAER || {}, FR = window.PS_FR, DE = window.PS_DE, VER = window.PS_VERSION || { n: 0, date: "" };
+  const L = window.PS, P = window.PS_PUPPE, KART = window.LN_KART, ERK = window.PS_ERKLAER || {}, FR = window.PS_FR, DE = window.PS_DE, VER = window.PS_VERSION || { n: 0, date: "" };
   const TEST = window.__PS_TEST || {}; // Testschalter, nur in den automatischen Tests gesetzt
   const KEY = "puppenstube-v1", BAK = KEY + "-bak", VOR = KEY + "-vor-laden";
   const app = document.getElementById("app");
@@ -1059,7 +1059,7 @@
     speichern(); render(); if (lohn) { konfetti(); ton(12, "glitzer"); }
   }
 
-  // ================= Turbo Kart (aus dem Lernnest übernommen) =================
+  // ================= Turbo Kart (kart-strecken.js, kart.js, kart-bild.js: gleich wie im Lernnest) =================
   // Ein Rennen kostet ein Rennticket. Tickets gibt es für Etappen mit 80 % auf Anhieb und für die Tagesmission.
   const restRennen = () => Math.max(0, S.einst.spieleProTag - (tagLesen().spiele || 0));
   function kartKarte() {
@@ -1124,8 +1124,7 @@
       <div class="tickets-gross">🎟️ ${S.tickets}</div>
       <p class="leise mitte-text">Ein Rennen kostet ein Rennticket.${S.einst.spieleProTag ? ` Heute noch ${rest} Rennen.` : ""}</p>
       ${sperre ? `<p class="regel">${sperre}</p>` : ""}
-      <article class="spiel-karte"><div><h2>Drei Runden</h2><p>Gas gibt dein Kart von selbst, du lenkst. Fragezeichen-Kisten geben Turbo oder Matsch, Glitzersterne machen schneller. Jeder Sieg macht die anderen ein bisschen stärker.</p><p>Rekord: <b>${S.kart.best}</b> · Siege: <b>${S.kart.siege}</b></p></div>
-        <button class="btn haupt gross" data-act="spiel-start" ${sperre ? "disabled" : ""}>Los!</button></article></main>`;
+      ${KART.auswahl({ stand: S.kart, gewaehlt: ui.kartLevel, sperre: "", gesperrt: !!sperre, kosten: "1 🎟️", ding: "Glitzersterne" })}</main>`;
   }
   let spielCtrl = null;
   function spielSeite() {
@@ -1135,14 +1134,16 @@
     return `<header class="kopf runde-kopf"><button class="zurueck" data-act="spiel-abbrechen" aria-label="Rennen beenden">✕</button><div class="runde-info"><div class="runde-titel">Turbo Kart</div></div><div class="hud"><span>Punkte <b id="hud-punkte">0</b></span><span>Rekord <b>${S.kart.best}</b></span></div></header>
       <main class="spiel spiel-kart"><div class="run-platz"><canvas class="spielfeld" aria-label="Rennbahn"></canvas></div>
       <div class="steuerung"><button data-spiel="links" aria-label="Nach links">◀</button><button class="item-knopf" data-spiel="item" aria-label="Item benutzen">Item</button><button data-spiel="rechts" aria-label="Nach rechts">▶</button></div>
-      <p class="leise klein mitte-text">Halte links oder rechts gedrückt, auf der Rennbahn oder mit den Knöpfen. Item: Turbo oder Matschpfütze nach hinten.</p></main>`;
+      <p class="leise klein mitte-text">Links oder rechts gedrückt halten. Nach der Kurve loslassen: Funken-Turbo!</p></main>`;
   }
-  function spielStarten(art) {
+  function spielStarten(arg) {
+    let [art, lv] = String(arg || "kart").split(":");
     art = art === "tauchen" ? "tauchen" : "kart";
     const r = L.spielStart(S, heute(), art);
     if (!r.ok) { toast(r.grund === "tickets" ? "Kein Ticket mehr. Die gibt es beim Üben." : "Für heute ist genug gespielt."); gehe(art === "tauchen" ? "tauchen" : "kart"); return; }
     speichern();
-    gehe("spiel", { spielNeu: true, spielArt: art });
+    lv = lv != null ? Number(lv) : ui.kartLevel;
+    gehe("spiel", { spielNeu: true, spielArt: art, kartLevel: art === "kart" ? Math.min(lv == null ? S.kart.frei : lv, S.kart.frei) : null });
   }
   function spielStartenNachRender() {
     const box = app.querySelector(".spiel"); if (!box || spielCtrl || !ui.spielNeu) return;
@@ -1158,8 +1159,8 @@
       });
       return;
     }
-    spielCtrl = SPL.starte(box, {
-      art: "kart", seed: zufall(), manuell: !!TEST.spielManuell, siege: S.kart.siege, gegner: kartGegner(),
+    spielCtrl = KART.starte(box, {
+      seed: zufall(), manuell: !!TEST.spielManuell, level: ui.kartLevel, stand: S.kart, bilder: window.PS_ZAHLENBILDER, rechnen: "minus", toene: S.einst.toene, sammel: "stern", tempo: 0.97, gegner: kartGegner(),
       fahrer: { tier: "puppe", farbe: L.FARBEN[pu.farbe] || "#f58fb7", haar: L.HAAR[pu.haar], frisur: pu.frisur, schleife: S.traegt.includes("schleife") },
       onPunkte: (z) => { const el = document.getElementById("hud-punkte"); if (el && el.textContent !== String(z.punkte)) el.textContent = z.punkte; },
       onEnde: (erg) => spielVorbei(erg),
@@ -1186,15 +1187,15 @@
     const hk = app.querySelector(".tickets b"); if (hk) hk.textContent = S.tickets;
   }
   function spielVorbei(erg) {
-    const r = L.spielEnde(S, erg.punkte, ui.spielAbbruch ? 0 : erg.platz);
+    const r = L.spielEnde(S, erg.punkte, ui.spielAbbruch ? 0 : erg.platz), kr = KART.eintragen(S.kart, erg);
+    if (kr.neuFrei) ui.kartLevel = kr.neuFrei.nr;
     speichern();
     spielCtrl = null;
     const box = app.querySelector(".spiel"); if (!box) return;
     const geht = S.tickets > 0 && restRennen() > 0;
-    const grund = ui.spielAbbruch ? "Rennen beendet." : erg.zeitUm ? "Zeit um." : erg.platz === 1 ? "Sieg! Platz 1. 🏆" : `Platz ${erg.platz} von 4. Gut gefahren!`;
     const el = document.createElement("div"); el.className = "spiel-ende";
-    el.innerHTML = `<div class="dialog" role="dialog" aria-label="Ergebnis"><p class="leise">${grund}</p><div class="zahl">${erg.punkte}</div><p>${r.rekord ? "Neuer Rekord!" : `Rekord: ${S.kart.best}`}</p><p class="leise">${erg.zeit ? `${erg.zeit.toFixed(1).replace(".", ",")} Sekunden, ` : ""}${erg.knochen} Glitzersterne gesammelt</p>
-      <div class="knopfzeile mitte-zeile">${geht ? `<button class="btn haupt" data-act="spiel-start">Noch mal (1 🎟️)</button>` : ""}<button class="btn" data-act="kart">Rennbahn</button><button class="btn" data-act="heim">Startseite</button></div></div>`;
+    el.innerHTML = `<div class="dialog" role="dialog" aria-label="Ergebnis">${KART.ergebnisHtml(erg, kr, "Glitzersterne")}<p class="leise">${erg.punkte} Punkte${r.rekord ? ", neuer Rekord!" : `, Rekord: ${S.kart.best}`}</p>
+      <div class="knopfzeile mitte-zeile">${geht && kr.neuFrei ? `<button class="btn haupt" data-act="spiel-start" data-arg="kart:${kr.neuFrei.nr}">Nächstes Level (1 🎟️)</button>` : ""}${geht ? `<button class="btn${kr.neuFrei ? "" : " haupt"}" data-act="spiel-start" data-arg="kart:${erg.level}">Noch mal (1 🎟️)</button>` : ""}<button class="btn" data-act="kart">Rennbahn</button><button class="btn" data-act="heim">Startseite</button></div></div>`;
     box.appendChild(el);
     const hk = app.querySelector(".tickets b"); if (hk) hk.textContent = S.tickets;
   }
@@ -1320,7 +1321,7 @@
       case "merkpilot": h = merkSeite(); break;
       case "album": h = album(); break;
       // Ein Rennen startet nur nach dem Bezahlen mit einem Ticket, nie durch erneutes Zeichnen
-      case "spiel": if (ui.spielNeu) h = spielSeite(); else { const t = ui.spielArt === "tauchen"; ui = { ansicht: t ? "tauchen" : "kart" }; h = t ? tauchSeite() : kartSeite(); } break;
+      case "spiel": if (ui.spielNeu) h = spielSeite(); else { const t = ui.spielArt === "tauchen"; ui = { ansicht: t ? "tauchen" : "kart", kartLevel: ui.kartLevel }; h = t ? tauchSeite() : kartSeite(); } break;
       default: h = start();
     }
     if (ui.sicherFrage) h += `<div class="dialog-hinter"><div class="dialog" role="dialog" aria-label="Sicherung"><h2>Spielstand sichern?</h2><p>Die Sicherungsdatei kannst du in «Dateien» ablegen. Damit geht nichts verloren.</p><div class="knopfzeile"><button class="btn haupt" data-act="sicherung">Sicherung speichern</button><button class="btn" data-act="dialog-zu">Abbrechen</button></div></div></div>`;
@@ -1480,7 +1481,9 @@
       }
       case "waehle": if (R && R.task.art === "wahl") pruefeWahl(R.task.optionen[Number(arg)]); return;
       // Turbo Kart
-      case "kart": gehe("kart"); return;
+      case "kart": gehe("kart", { kartLevel: ui.kartLevel }); return;
+      case "kart-level": ui.kartLevel = Number(arg); render(); { const k = app.querySelector(".ks-start"); if (k) k.scrollIntoView({ block: "center" }); } return;
+      case "kart-tor": if (KART.torSetzen(S.kart, arg)) { speichern(); render(); } return;
       case "spiel-start": spielStarten(arg); return;
       case "tauchen": gehe("tauchen"); return;
       case "merkpilot": gehe("merkpilot"); return;
