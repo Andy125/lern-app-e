@@ -48,7 +48,7 @@ await p.click("[data-act=geschenk]"); await p.click("main [data-act=heim]");
 await p.click(".kart-karte [data-act=kart]");
 P.ok((await p.textContent(".sprechblase")).includes("Lotta") && (await p.textContent(".sprechblase")).includes("Ben"), "Puppen aus dem Freundebuch fahren mit");
 await foto("2-rennbahn");
-P.ok((await p.locator(".ks-kachel").count()) === 24 && (await p.locator(".ks-kachel:not([disabled])").count()) === 1, "24 Level, das erste ist offen");
+P.ok((await p.locator(".ks-kachel").count()) === 44 && (await p.locator(".ks-kachel:not([disabled])").count()) === 1, "44 Level, das erste ist offen");
 await p.click("[data-act=kart-tor][data-arg='an:1']"); await p.click("[data-act=kart-tor][data-arg='bis:10']");
 P.ok((await S()).kart.tor.an === 1 && (await S()).kart.tor.bis === 10, "Zahlentor eingeschaltet");
 await p.click("[data-act=spiel-start]");

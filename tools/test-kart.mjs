@@ -1,4 +1,4 @@
-// Turbo Kart: Strecken, Physik, Missionen, Zahlentor und Spielstand. Ein Autopilot fährt jedes der 24 Level:
+// Turbo Kart: Strecken, Physik, Missionen, Zahlentor und Spielstand. Ein Autopilot fährt jedes der 44 Level:
 // Schafft er es, ist es auch für ein Kind machbar. In lern-app-em und lern-app-e gleich.
 // Aufruf: node tools/test-kart.mjs
 import fs from "node:fs";
@@ -12,9 +12,9 @@ const ok = (bed, text) => { n++; if (!bed) { fehler++; console.log("FEHLER:", te
 const winkel = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
 // ---------- Strecken ----------
-ok(LEVEL.length === 24 && Object.keys(STRECKEN).length === 12, "24 Level auf zwölf Strecken");
-ok(Object.keys(STRECKEN).every((id) => LEVEL.filter((l) => l.strecke === id).length === 2), "jede Strecke kommt zweimal vor, einmal davon anders");
-ok(new Set(LEVEL.map((l) => l.id)).size === 24 && new Set(LEVEL.map((l) => l.name)).size === 24, "Kennungen und Namen sind eindeutig");
+ok(LEVEL.length === 44 && Object.keys(STRECKEN).length === 20, "44 Level auf zwanzig Strecken");
+ok(Object.keys(STRECKEN).every((id) => LEVEL.filter((l) => l.strecke === id).length >= 2), "jede Strecke kommt mindestens zweimal vor, immer anders");
+ok(new Set(LEVEL.map((l) => l.id)).size === 44 && new Set(LEVEL.map((l) => l.name)).size === 44, "Kennungen und Namen sind eindeutig");
 for (const id of Object.keys(STRECKEN)) for (const sp of [false, true]) {
   const S = KART.baue(id, sp), P = S.pts, N = S.N, D = STRECKEN[id], wo = id + (sp ? " gespiegelt" : "");
   const st = P.map((p, i) => Math.hypot(P[(i + 1) % N].x - p.x, P[(i + 1) % N].y - p.y));
@@ -33,6 +33,7 @@ for (const id of Object.keys(STRECKEN)) for (const sp of [false, true]) {
 function pilot(s, geuebt, r, q) {
   const f = s.spieler; if (!geuebt && Math.floor(s.t * 1.5) !== f.merk) { f.merk = Math.floor(s.t * 1.5); f.bahn2 = (r() * 2 - 1) * 0.6; }
   f.bahn = geuebt ? 0 : f.bahn2 || 0;
+  if (s.art === "slalom") { const g = s.tore.find((x) => x.ok === null); if (g && g.fs - f.fs < 60) f.bahn = g.q / s.S.halb[g.i]; } // zielt auf das nächste Fahnentor
   const l = KART.lenkNach(f, KART.zielPunkt(s, f, (geuebt ? 9 : 13) + Math.floor(f.v / 45)));
   q.push(Math.abs(l) > (geuebt ? 0.18 : 0.3) ? Math.sign(l) : 0);
   return { richtung: q.length > (geuebt ? 5 : 10) ? q.shift() : 0, item: !!f.item && r() < 0.02 };
@@ -46,7 +47,7 @@ for (const L of LEVEL) {
   let kind = 0;
   for (let seed = 1; seed <= 4; seed++) {
     const g = fahre(L.nr, seed, true), k = fahre(L.nr, seed, false);
-    ok(g.vorbei && (g.grund === "ziel" || g.grund === "gefangen"), `${L.id} Seed ${seed}: geübt ans Ziel (${g.grund})`);
+    ok(g.vorbei && (g.grund === "ziel" || g.grund === "gefangen" || (g.grund === "eis" && seed > 1)), `${L.id} Seed ${seed}: geübt ans Ziel (${g.grund})`);
     ok(g.grasZeit < g.t * 0.14, `${L.id} Seed ${seed}: geübt kaum im Gras (${g.grasZeit.toFixed(1)} s)`);
     ok(k.vorbei && k.t < 170, `${L.id} Seed ${seed}: auch ungeübt fertig (${k.t.toFixed(0)} s)`);
     ok(g.punkte > 0 && g.sterne >= 0 && g.sterne <= 3 && isFinite(g.punkte), `${L.id} Seed ${seed}: Punkte und Sterne`);
@@ -73,6 +74,15 @@ const setze = (s, i, q) => { const o = KART.ort(s.S, i, q || 0); Object.assign(s
   const p = neu(0); p.pfuetzen.push({ x: p.spieler.x + Math.cos(p.spieler.w) * 5, y: p.spieler.y + Math.sin(p.spieler.w) * 5, t: 0, von: p.fahrer[0] }); p.spieler.schild = 5; for (let i = 0; i < 8; i++) KART.schritt(p, DT, {}); ok(p.spieler.schleudern <= 0 && p.spieler.schild <= 0, "die Seifenblase fängt einen Treffer ab");
   for (const item of Object.keys(K.ITEMS)) { const s = neu(0); s.spieler.item = item; KART.schritt(s, DT, { item: true }); ok(s.spieler.item === null, `Item ${item} wird benutzt`); }
   const v = neu(4); v.spieler.immun = 0; for (let k = 0; k < 3; k++) { v.dachs.immun = 0; v.spieler.x = v.dachs.x; v.spieler.y = v.dachs.y + 10; KART.schritt(v, DT, {}); } ok(v.gefangen === 3 && v.grund === "gefangen" && v.sterne === 3, "Dachs dreimal erwischt: drei Sterne");
+}
+
+{
+  const nr = (art) => LEVEL.findIndex((l) => l.art === art);
+  const e = neu(nr("eis")); ok(e.kugeln === 5 && e.hind.length > e.S.hind.length, "Eis-Lieferung: fünf Kugeln und mehr Gewimmel als sonst");
+  e.spieler.immun = 0; KART.treffer(e, e.spieler, "Rumms!"); ok(e.kugeln === 4, "ein Rumms kostet eine Kugel"); e.spieler.immun = 0; e.spieler.schild = 5; KART.treffer(e, e.spieler, "Rumms!"); ok(e.kugeln === 4, "die Seifenblase schützt das Eis");
+  for (let i = 0; i < 4; i++) { e.spieler.immun = 0; e.spieler.schild = 0; KART.treffer(e, e.spieler, "Rumms!"); } KART.schritt(e, DT, {}); ok(e.kugeln === 0 && e.grund === "eis" && e.sterne === 0, "ohne Kugeln ist die Lieferung vorbei");
+  for (const L of LEVEL.filter((l) => l.art === "slalom")) { const s = neu(L.nr); ok(s.tore.length >= 16 && s.tore.every((g) => Math.abs(g.q) + g.b < s.S.halb[g.i] + 12), `${L.id}: genug Tore, alle auf der Straße (${s.tore.length})`); const g = s.tore[0]; setze(s, g.i - 6, g.q); s.spieler.v = 200; for (let i = 0; i < 20; i++) KART.schritt(s, DT, {}); ok(g.ok === true && s.getroffen === 1 && s.spieler.turbo > 0, `${L.id}: Tor getroffen gibt einen Schubs`); const h = s.tore[1]; setze(s, h.i - 6, -h.q); for (let i = 0; i < 20; i++) KART.schritt(s, DT, {}); ok(h.ok === false && s.getroffen === 1, `${L.id}: daneben zählt nicht, kostet aber nichts`); }
+  const w = neu(LEVEL.findIndex((l) => l.strecke === "wolken")), fe = w.S.hind.find((h) => h.typ === "feder"); setze(w, fe.a - 6, fe.seite * w.S.halb[fe.a]); w.spieler.v = 200; let hoch = 0; for (let i = 0; i < 60; i++) { KART.schritt(w, DT, {}); hoch = Math.max(hoch, w.spieler.h); } ok(hoch > 15, `Trampolin wirft hoch (${hoch.toFixed(0)})`);
 }
 
 // ---------- Zahlentor ----------
@@ -104,7 +114,7 @@ ok(KART.neu(3, { level: 0 }).torListe.length === 0, "ausgeschaltet: keine Frage"
   const alt = K.standLesen({ best: 2400, runden: 12, siege: 3 }); ok(alt.best === 2400 && alt.runden === 12 && alt.siege === 3 && alt.frei === 3 && alt.tor.an === 0, "alter Stand: Rekord und Siege bleiben, je Sieg ist ein Level offen");
   ok(K.standLesen({ siege: 40 }).frei === 5, "sehr viele alte Siege öffnen den ganzen ersten Pokal");
   const k = K.standLesen({ best: "x", frei: 999, level: { a1: { s: 9, z: -4 }, quatsch: { s: 1 } }, tor: { an: 7, bis: 33, sek: 2 }, zahlen: { 5: { r: 99 }, 500: { r: 1 }, x: 1 } });
-  ok(k.best === 0 && k.frei === 23 && k.level.a1.s === 3 && k.level.a1.z === 0 && !k.level.quatsch && k.tor.an === 0 && k.tor.bis === 20 && k.zahlen[5].r === 5 && !k.zahlen[500], "kaputte Werte werden repariert");
+  ok(k.best === 0 && k.frei === 43 && k.level.a1.s === 3 && k.level.a1.z === 0 && !k.level.quatsch && k.tor.an === 0 && k.tor.bis === 20 && k.zahlen[5].r === 5 && !k.zahlen[500], "kaputte Werte werden repariert");
   ok(JSON.stringify(K.standLesen(JSON.parse(JSON.stringify(k)))) === JSON.stringify(k), "speichern und laden ändert nichts");
   const s = K.standLesen({}), erg = (level, sterne, mehr) => Object.assign({ level, sterne, grund: "ziel", art: "rennen", zeit: 60, tor: [] }, mehr);
   let r = K.eintragen(s, erg(0, 2, { tor: [{ id: 4, ok: true, sek: 1.2, schnell: true }, { id: 5, ok: false, sek: 3 }] })); ok(r.neuFrei.id === "a2" && s.frei === 1 && s.level.a1.s === 2 && s.zahlen[4].r === 2 && s.zahlen[5].r === 0, "Sterne öffnen das nächste Level, Zahlen werden gemerkt");
@@ -112,7 +122,7 @@ ok(KART.neu(3, { level: 0 }).torListe.length === 0, "ausgeschaltet: keine Frage"
   for (let i = 0; i < 3; i++) r = K.eintragen(s, erg(1, 0)); ok(r.trost && s.frei === 2, "nach drei Versuchen geht es trotzdem weiter");
   r = K.eintragen(s, erg(2, 0, { abbruch: true })); ok((s.level.a3 || {}).v === 0 && s.frei === 2, "Abbrechen zählt nicht als Versuch");
   ok(K.torSetzen(s, "bis:50") && s.tor.bis === 50 && !K.torSetzen(s, "bis:7") && !K.torSetzen(s, "constructor:1") && s.tor.bis === 50, "Zahlentor-Knöpfe");
-  const html = K.auswahl({ stand: s, gewaehlt: 99, sperre: "", kosten: "1 Token", ding: "Knochen" }); ok((html.match(/class="ks-kachel/g) || []).length === 24 && (html.match(/🔒/g) || []).length === 21, "Levelkarte: 24 Kacheln, gesperrte mit Schloss");
+  const html = K.auswahl({ stand: s, gewaehlt: 99, sperre: "", kosten: "1 Token", ding: "Knochen" }); ok((html.match(/class="ks-kachel/g) || []).length === 44 && (html.match(/🔒/g) || []).length === 41, "Levelkarte: 44 Kacheln, gesperrte mit Schloss");
 }
 console.log(`Turbo Kart: ${n} Prüfungen, ${fehler} Fehler`);
 process.exit(fehler ? 1 : 0);

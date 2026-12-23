@@ -29,7 +29,7 @@ jobs:
         run: node tools/test-franz.mjs
       - name: Deutsch (Wortlisten wie im Buch und jede Aufgabe geprüft)
         run: node tools/test-deutsch.mjs
-      - name: Turbo Kart (24 Level mit Autopilot, Zahlentor)
+      - name: Turbo Kart (44 Level mit Autopilot, Zahlentor)
         run: node tools/test-kart.mjs
       - name: Tauchspiel
         run: node tools/test-tauchen.mjs

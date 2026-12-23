@@ -50,7 +50,7 @@
     if (gebaut[key]) return gebaut[key];
     const D = STRECKEN[id], W = D.welt, sg = spiegel ? -1 : 1;
     let g = gleichmaessig(glatt(D.punkte.map((p) => [((spiegel ? 100 - p[0] : p[0]) * W) / 100, (p[1] * W) / 100])));
-    g = gleichmaessig(weich(weich(g.p, 9), 7));
+    g = gleichmaessig(weich(weich(g.p, D.rund || 9), 7));
     const N = g.N, pts = g.p.map((q) => ({ x: q[0], y: q[1], w: 0 }));
     for (let i = 0; i < N; i++) { const a = pts[(i - 2 + N) % N], b = pts[(i + 2) % N]; pts[i].w = Math.atan2(b.y - a.y, b.x - a.x); }
     const krumm = pts.map((p, i) => Math.abs(winkel(pts[(i + 1) % N].w - p.w)));
@@ -108,10 +108,10 @@
     neu(seed, opt) {
       opt = opt || {};
       const L = LEVEL[opt.level || 0], S = baue(L.strecke, L.spiegel), rng = zufall(seed), N = S.N;
-      const stufe = L.nr / (LEVEL.length - 1);
+      const stufe = L.nr < 24 ? L.nr / 23 : 0.62 + (0.38 * (L.nr - 24)) / 19; // die neuen Pokale beginnen wieder etwas leichter
       const extra = (0.96 + 0.2 * stufe + (L.finale ? 0.03 : 0) + 0.02 * Math.min(3, opt.siege || 0)) * (opt.tempo || 1) * (S.daten.tempo || 1);
       const s = { S, L, art: L.art, runden: ART[L.art].runden, rng, t: -3, fahrer: [], punkte: 0, vorbei: false, zeitUm: false, grund: "", platz: 1, zielZeit: 0, knochenZahl: 0, wert: 0, sterne: 0,
-        meldung: "", meldungBis: 0, pfuetzen: [], fx: [], toene: [], gefangen: 0, frage: null, holeFrage: opt.frage || null, torListe: [], torNr: 0, torStat: [], schranke: null, wackel: 0 };
+        meldung: "", meldungBis: 0, pfuetzen: [], fx: [], toene: [], gefangen: 0, frage: null, holeFrage: opt.frage || null, torListe: [], torNr: 0, torStat: [], schranke: null, wackel: 0, hind: S.hind, tore: [], getroffen: 0, kugeln: L.art === "eis" ? 5 : 0 };
       const setze = (g, reihe, seite, extraFelder) => {
         const i = (N - 7 - reihe * 7 + N * 2) % N, p = ort(S, i, seite * S.daten.halb * 0.36);
         s.fahrer.push(Object.assign({ name: g.name, tier: g.tier || "hund", farbe: g.farbe || "#7b6cff", haar: g.haar, haut: g.haut, frisur: g.frisur, tempo: 1, spieler: false,
@@ -140,10 +140,18 @@
         for (let r = 0; r < s.runden; r++) for (const i of nehme) if (r > 0 || i > N * 0.12) s.torListe.push(r * N + i);
         s.torListe.sort((a, b) => a - b);
       }
+      // Slalom: Fahnentore abwechselnd links und rechts, nie an einer Rampe
+      if (L.art === "slalom") {
+        const jeRunde = []; for (let i = 40, k = 0; i < N - 30; i += 46) { if (S.rampen.some((r) => { const e = (i - r.i + N) % N; return e < r.loch + 26 || N - e < 22; })) continue; jeRunde.push({ i, q: (k++ % 2 ? 1 : -1) * (0.3 + 0.24 * rng()) * S.halb[i] }); }
+        for (let r = 0; r < s.runden; r++) for (const g of jeRunde) s.tore.push({ i: g.i, q: r % 2 ? -g.q : g.q, fs: r * N + g.i, b: 20, ok: null });
+      }
+      // Eis-Lieferung: zusätzliche Hindernisse aus derselben Welt
+      if (L.art === "eis") { const quer = S.hind.filter((h) => h.typ === "quer" || h.typ === "kreis"), dazu = []; for (let k = 0; k < 5; k++) { const h = quer[k % quer.length], i = Math.round((0.12 + k * 0.17) * N) % N; if (S.rampen.every((r) => { const e = (i - r.i + N) % N; return e > r.loch + 16 && N - e > 12; }) && S.hind.every((x) => Math.abs(x.a - i) > 24)) dazu.push(Object.assign({}, h, { typ: "quer", n: 1, a: i, takt: 5 + (k % 3), phase: k * 0.37 })); } s.hind = S.hind.concat(dazu); }
       s.par = (S.laenge * s.runden) / KART.VMAX;
       s.platz = KART.platzVon(s, s.spieler);
       return s;
     },
+    wechselGruen(s, z) { return Math.max(0, s.t) % z.takt < z.takt / 2; },
     zielPunkt(s, f, voraus) { const i = (f.idx + voraus) % s.S.N; return ort(s.S, i, f.bahn * s.S.halb[i]); },
     lenkNach(f, z) { return grenze(winkel(Math.atan2(z.y - f.y, z.x - f.x) - f.w) * 2.6, -1, 1); },
     platzVon(s, f) { return 1 + s.fahrer.filter((x) => x !== f && !x.dachs && (x.ziel != null && (f.ziel == null || x.ziel < f.ziel) || (x.ziel == null && f.ziel == null && x.fs > f.fs))).length; },
@@ -157,8 +165,15 @@
     hindernisOrte(s, h) {
       const S = s.S, t = Math.max(0, s.t), aus = [];
       if (h.typ === "quer") {
-        const u = ((t / h.takt + h.phase) % 1 + 1) % 1, dreieck = u < 0.5 ? 4 * u - 1 : 3 - 4 * u, H = S.halb[h.a] * 0.86;
-        const o = ort(S, h.a, dreieck * H); o.dreh = (u < 0.5 ? 1 : -1) * t * 5; o.richtung = u < 0.5 ? 1 : -1; o.h = h.art === "frosch" ? Math.abs(Math.sin(t * 5)) * 7 : h.art === "gelee" ? Math.abs(Math.sin(t * 4)) * 3 : h.art === "qualle" ? 4 + Math.sin(t * 2.4) * 3 : 0; o.r = h.art === "wagen" || h.art === "rover" ? 17 : 14; aus.push(o);
+        for (let k = 0; k < h.n; k++) {
+        const u = ((t / h.takt + h.phase - k * (h.abstand || 0)) % 1 + 1) % 1, dreieck = u < 0.5 ? 4 * u - 1 : 3 - 4 * u, H = S.halb[h.a] * 0.86;
+        const o = ort(S, h.a, dreieck * H); o.dreh = (u < 0.5 ? 1 : -1) * t * 5; o.richtung = u < 0.5 ? 1 : -1; o.h = h.art === "frosch" ? Math.abs(Math.sin(t * 5)) * 7 : h.art === "gelee" ? Math.abs(Math.sin(t * 4)) * 3 : h.art === "qualle" || h.art === "geist" ? 4 + Math.sin(t * 2.4) * 3 : h.art === "fledermaus" ? 7 + Math.sin(t * 6 + k) * 3 : h.art === "ball" ? Math.abs(Math.sin(t * 4)) * 12 : h.art === "gewitter" ? 5 : 0; o.r = h.art === "wagen" || h.art === "rover" || h.art === "lore" ? 17 : h.art === "huhn" ? 11 : 14; o.nr = k; aus.push(o);
+        }
+      } else if (h.typ === "kreis") {
+        const m = ort(S, h.a, h.seite * S.halb[h.a]);
+        for (let k = 0; k < h.n; k++) { const w = (t / h.takt + k / h.n) * PI2; aus.push({ x: m.x + Math.cos(w) * h.radius, y: m.y + Math.sin(w) * h.radius, w: m.w, h: 0, r: 12, richtung: 1, dreh: 0, nr: k }); }
+      } else if (h.typ === "feder") {
+        aus.push(Object.assign(ort(S, h.a, h.seite * S.halb[h.a]), { h: 0, r: 17, richtung: 1, dreh: 0 }));
       } else if (h.typ === "laengs") {
         for (let k = 0; k < h.n; k++) { const weg = ((t * h.tempo) / STUECK + (k * h.l) / h.n) % h.l, o = ort(S, h.a + h.l - weg, Math.sin(t * 0.8 + k * 2.1) * S.halb[h.a] * 0.6); o.dreh = -t * 6; o.richtung = 1; o.h = 0; o.r = 15; aus.push(o); }
       } else {
@@ -195,6 +210,7 @@
     treffer(s, f, text) {
       if (f.immun > 0 || f.ziel != null) return false;
       if (f.schild > 0) { f.schild = 0; f.immun = 1.2; if (f.spieler) { KART.melde(s, "Blase geplatzt!"); KART.ton(s, "plopp"); } return false; }
+      if (f.spieler && s.kugeln > 0) { s.kugeln--; text = s.kugeln ? `Platsch! Noch ${s.kugeln}` : "Alles geschmolzen!"; KART.funken(s, f.x, f.y, 22, ["#ff9ccb", "#fff3cf", "#9be8d0"], 12, 40); }
       f.schleudern = 0.75; f.immun = 2.4; f.drift = 0; f.knochen = Math.max(0, f.knochen - 2);
       KART.funken(s, f.x, f.y, 6, ["#ffffff", "#ffd166"], 8, 40);
       if (f.spieler) { KART.melde(s, text); KART.ton(s, "treffer"); s.wackel = 0.35; }
@@ -243,7 +259,7 @@
       if (s.fertig == null && s.t * 1000 >= KART.ZEITLIMIT) { s.zeitUm = true; s.grund = "zeit"; KART.fertig(s); }
       if (s.fertig != null && s.t > s.fertig + 2.4) { s.vorbei = true; return; }
       if (s.wackel > 0) s.wackel -= dt;
-      const orte = s.S.hind.map((h) => [h, KART.hindernisOrte(s, h)]);
+      const orte = s.hind.map((h) => [h, KART.hindernisOrte(s, h)]);
       for (const f of s.fahrer) KART.fahre(s, f, dt, f.spieler ? eingabe || {} : null, orte);
       s.pfuetzen = s.pfuetzen.filter((p) => !p.weg && s.t - p.t < 25);
       for (const p of s.fx) { p.leb -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt; p.vh -= 130 * dt; if (p.h < 0) { p.h = 0; p.vx *= 0.5; p.vy *= 0.5; } }
@@ -255,9 +271,11 @@
         if (d > 0 && d < 16 && Math.abs(A.h - B.h) < 10) { const k = (16 - d) / 2 / d; A.x -= dx * k; A.y -= dy * k; B.x += dx * k; B.y += dy * k; A.v *= 0.99; B.v *= 0.99; }
       }
       if (s.fertig == null) {
+        for (const g of s.tore) if (g.ok === null && sp.fs >= g.fs) { g.ok = sp.fs < g.fs + 12 && Math.abs(sp.q - g.q) < g.b; if (g.ok) { s.getroffen++; sp.turbo = Math.max(sp.turbo, 0.4); KART.ton(s, "gold"); KART.funken(s, sp.x, sp.y, 10, ["#ffd166", "#5fddbe"], 8, 36); } }
         s.platz = KART.platzVon(s, sp); s.punkte = KART.punkteFuer(s);
         if (sp.fs >= s.runden * s.S.N) { sp.ziel = s.t; s.grund = "ziel"; KART.fertig(s); }
         else if (s.art === "zeit" && s.t > s.par * 1.9) { s.zeitUm = true; s.grund = "zeit"; KART.fertig(s); }
+        else if (s.art === "eis" && !s.kugeln) { s.grund = "eis"; KART.fertig(s); }
         else { const tor = KART.torOffen(s); if (tor != null && sp.fs >= tor - 17) KART.startFrage(s); }
       }
     },
@@ -290,6 +308,7 @@
         if (z.typ === "eis") { griff = 2.6; unten = "eis"; }
         else if (z.typ === "matsch") { faktor *= 0.62; unten = "matsch"; } else if (z.typ === "sand") { faktor *= 0.72; unten = "sand"; }
         else if (z.typ === "band") { faktor *= 1.3; unten = "band"; } else if (z.typ === "gegenband") { faktor *= 0.8; unten = "gegenband"; }
+        else if (z.typ === "wechsel") faktor *= KART.wechselGruen(s, z) ? 1.3 : 0.8;
       }
       // Funken-Turbo: durch eine Kurve lenken, dann loslassen. Kurzes Nachtippen in dieselbe Richtung zählt mit.
       if (!auto) {
@@ -349,7 +368,8 @@
         for (const o of liste) {
           if (h.typ === "puls" && !o.aktiv) continue;
           if (f.h > o.h + 9 || Math.hypot(o.x - f.x, o.y - f.y) > o.r) continue;
-          if (h.art === "geysir") { if (f.h <= 0) { f.vh = 78; f.h = 0.1; f.luft = 0; if (f.spieler) { KART.melde(s, "Huiii!"); KART.ton(s, "sprung"); } } }
+          if (h.typ === "feder") { if (f.h <= 0 && f.vh === 0) { f.vh = 92; f.h = 0.1; f.luft = 0; if (f.spieler) { KART.melde(s, "Boing!"); KART.ton(s, "sprung"); } } }
+          else if (h.art === "geysir") { if (f.h <= 0) { f.vh = 78; f.h = 0.1; f.luft = 0; if (f.spieler) { KART.melde(s, "Huiii!"); KART.ton(s, "sprung"); } } }
           else if (f.spieler || s.rng() < 0.35) KART.treffer(s, f, h.art === "lava" ? "Heiß!" : "Rumms!"); else f.immun = Math.max(f.immun, 0.8);
         }
       }
@@ -359,10 +379,12 @@
       if (s.art === "rennen") return s.grund === "ziel" ? Math.max(0, 4 - s.platz) : 0;
       if (s.art === "sammeln") return s.L.ziele.filter((z) => s.wert >= z).length;
       if (s.art === "fangen") return Math.min(3, s.gefangen);
+      if (s.art === "slalom") return s.grund !== "ziel" ? 0 : [0.35, 0.6, 0.82].filter((k) => s.getroffen >= Math.ceil(s.tore.length * k)).length;
+      if (s.art === "eis") return s.grund !== "ziel" ? 0 : s.kugeln >= 4 ? 3 : s.kugeln >= 2 ? 2 : 1;
       return s.grund !== "ziel" ? 0 : [1, 1.15, 1.6].filter((k) => s.zielZeit <= s.par * k).length;
     },
     sternZeiten(s) { return [1, 1.15, 1.6].map((k) => s.par * k); },
-    punkteFuer(s) { return s.wert * 10 + Math.max(0, Math.floor(s.spieler.fs / 12)) + s.gefangen * 250; },
+    punkteFuer(s) { return s.wert * 10 + Math.max(0, Math.floor(s.spieler.fs / 12)) + s.gefangen * 250 + s.getroffen * 40 + s.kugeln * 80; },
     fertig(s) {
       const sp = s.spieler; s.fertig = s.t; s.zielZeit = s.t; if (s.art === "rennen") s.platz = KART.platzVon(s, sp);
       s.sterne = KART.sterneFuer(s);
@@ -421,7 +443,7 @@
     for (const q of erg.tor || []) if (q.id) { const z = stand.zahlen[q.id] || (stand.zahlen[q.id] = { r: 0, n: 0, t: 0 }); z.n++; z.r = q.ok ? Math.min(5, z.r + (q.schnell ? 2 : 1)) : 0; if (q.ok) z.t = z.t ? Math.min(z.t, Math.round(q.sek * 10) / 10) : Math.round(q.sek * 10) / 10; }
     if (erg.abbruch) return aus;
     if (erg.sterne > x.s) { x.s = erg.sterne; aus.mehrSterne = true; aus.pokal = !!L.finale && erg.sterne > 0; }
-    if (erg.grund === "ziel" && erg.art !== "sammeln" && (!x.z || erg.zeit < x.z)) { aus.bestzeit = x.z > 0; x.z = Math.round(erg.zeit * 10) / 10; }
+    if (erg.grund === "ziel" && (erg.art === "rennen" || erg.art === "zeit") && (!x.z || erg.zeit < x.z)) { aus.bestzeit = x.z > 0; x.z = Math.round(erg.zeit * 10) / 10; }
     if (!erg.sterne) x.v++;
     if (L.nr === stand.frei && stand.frei < LEVEL.length - 1 && (erg.sterne > 0 || x.v >= 3)) { stand.frei++; aus.neuFrei = LEVEL[stand.frei]; aus.trost = !erg.sterne; }
     return aus;
@@ -440,6 +462,8 @@
   function zielText(l) {
     if (l.art === "rennen") return "★ Platz 3 · ★★ Platz 2 · ★★★ Sieg";
     if (l.art === "sammeln") return l.ziele.map((z, i) => "★".repeat(i + 1) + " ab " + z).join(" · ");
+    if (l.art === "slalom") return "★ jedes dritte Tor · ★★ mehr als die Hälfte · ★★★ fast alle";
+    if (l.art === "eis") return "★ eine Kugel im Ziel · ★★ ab zwei · ★★★ ab vier";
     if (l.art === "fangen") return "★ einmal erwischt · ★★ zweimal · ★★★ dreimal";
     const par = (baue(l.strecke, l.spiegel).laenge * ART.zeit.runden) / KART.VMAX; return [1.6, 1.15, 1].map((k, i) => "★".repeat(i + 1) + " " + Math.floor(par * k) + " s").join(" · ");
   }
@@ -458,13 +482,13 @@
         <div class="ks-chips">${kn("an", 0, "Aus")}${kn("an", 1, "1× pro Runde")}${kn("an", 2, "2× pro Runde")}</div>
         ${T.an ? `<div class="ks-chips">${kn("thema", "bilder", "Bilder nach Gregor Staub")}${kn("thema", "rechnen", "Rechnen")}</div>${T.thema === "bilder" ? `<div class="ks-chips"><small>Zahlen</small>${TOR.bis.map((b) => kn("bis", b, "1 bis " + b)).join("")}</div>` : ""}<div class="ks-chips"><small>Turbo unter</small>${TOR.sek.map((b) => kn("sek", b, b + " s")).join("")}</div>` : ""}</section>
       <p class="ks-summe">★ ${sterneGesamt(K)} von ${LEVEL.length * 3} · Siege: <b>${K.siege}</b> · Rekord: <b>${K.best}</b></p>
-      ${POKALE.map((p, k) => { const teil = LEVEL.filter((y) => y.pokal === k), fin = K.level[teil[5].id]; return `<section class="ks-pokal"><h2>${p.icon} ${p.name}${fin && fin.s ? " 🏆" : ""}</h2><div class="ks-level">${teil.map((y) => { const zu = y.nr > K.frei, st = K.level[y.id] || { s: 0 }; return `<button class="ks-kachel${zu ? " zu" : ""}${y.nr === g ? " gewaehlt" : ""}${y.finale ? " finale" : ""}" style="${verlauf(y)}" data-act="kart-level" data-arg="${y.nr}" ${zu ? "disabled" : ""}><span class="ks-nr">${y.nr + 1} ${ART[y.art].icon}</span>${zu ? `<span class="ks-schloss" aria-hidden="true">🔒</span>` : umriss(y)}<b>${esc(y.name)}</b>${zu ? `<small>noch zu</small>` : sterneHtml(st.s)}</button>`; }).join("")}</div></section>`; }).join("")}`;
+      ${POKALE.map((p, k) => { const teil = LEVEL.filter((y) => y.pokal === k), fin = K.level[teil[teil.length - 1].id]; return `<section class="ks-pokal"><h2>${p.icon} ${p.name}${fin && fin.s ? " 🏆" : ""}</h2><div class="ks-level">${teil.map((y) => { const zu = y.nr > K.frei, st = K.level[y.id] || { s: 0 }; return `<button class="ks-kachel${zu ? " zu" : ""}${y.nr === g ? " gewaehlt" : ""}${y.finale ? " finale" : ""}" style="${verlauf(y)}" data-act="kart-level" data-arg="${y.nr}" ${zu ? "disabled" : ""}><span class="ks-nr">${y.nr + 1} ${ART[y.art].icon}</span>${zu ? `<span class="ks-schloss" aria-hidden="true">🔒</span>` : umriss(y)}<b>${esc(y.name)}</b>${zu ? `<small>noch zu</small>` : sterneHtml(st.s)}</button>`; }).join("")}</div></section>`; }).join("")}`;
   }
   // Tippen auf einen Tor-Knopf; true, wenn sich etwas geändert hat
   function torSetzen(stand, arg) { const [feld, roh] = String(arg).split(":"), wert = /^\d+$/.test(roh) ? Number(roh) : roh; if (!Array.isArray(TOR[feld]) || TOR[feld].indexOf(wert) < 0) return false; stand.tor[feld] = wert; return true; }
   function ergebnisHtml(erg, r, ding) {
     const L = LEVEL[erg.level], t = erg.tor || [], ok = t.filter((q) => q.ok).length, bl = t.filter((q) => q.schnell).length;
-    const kopf = erg.abbruch ? "Fahrt beendet." : erg.art === "rennen" ? (erg.platz === 1 ? "Sieg! Platz 1. 🏆" : `Platz ${erg.platz} von 4. Gut gefahren!`) : erg.art === "sammeln" ? `${erg.wert} Punkte gesammelt!` : erg.art === "fangen" ? (erg.gefangen >= 3 ? "Der Frechdachs ist gefangen!" : `${erg.gefangen} von 3 Mal erwischt.`) : erg.grund === "ziel" ? "Im Ziel!" : "Die Zeit ist um.";
+    const kopf = erg.abbruch ? "Fahrt beendet." : erg.art === "rennen" ? (erg.platz === 1 ? "Sieg! Platz 1. 🏆" : `Platz ${erg.platz} von 4. Gut gefahren!`) : erg.art === "sammeln" ? `${erg.wert} Punkte gesammelt!` : erg.art === "fangen" ? (erg.gefangen >= 3 ? "Der Frechdachs ist gefangen!" : `${erg.gefangen} von 3 Mal erwischt.`) : erg.art === "slalom" ? `${erg.getroffen} von ${erg.tore} Toren getroffen!` : erg.art === "eis" ? (erg.kugeln ? `${erg.kugeln} von 5 Eiskugeln geliefert!` : "Das Eis ist geschmolzen. Gleich noch mal!") : erg.grund === "ziel" ? "Im Ziel!" : "Die Zeit ist um.";
     return `<p class="leise">${esc(L.name)}</p><h2 class="ks-erg">${kopf}</h2>${erg.abbruch ? "" : `<div class="ks-gross">${sterneHtml(erg.sterne)}</div>`}
       <p class="leise">${erg.grund === "ziel" ? erg.zeit.toFixed(1).replace(".", ",") + " Sekunden, " : ""}${erg.knochen} ${esc(ding)} gesammelt</p>
       ${r.bestzeit ? `<p><b>Neue Bestzeit!</b></p>` : ""}${r.pokal ? `<p><b>${POKALE[L.pokal].icon} Der ${POKALE[L.pokal].name} gehört dir!</b></p>` : ""}
@@ -528,7 +552,7 @@
     function ende() {
       if (!laeuft) return; laeuft = false; cancelAnimationFrame(rafId); aufraeumen(); tafelWeg();
       if (s.fertig == null) abbruch = true;
-      if (opt.onEnde) opt.onEnde({ punkte: s.punkte, knochen: s.knochenZahl, wert: s.wert, grund: s.grund, zeitUm: !!s.zeitUm, platz: s.art === "rennen" && !abbruch ? s.platz : 0, zeit: s.zielZeit, sterne: s.sterne, level: L.nr, art: s.art, gefangen: s.gefangen, tor: s.torStat, abbruch });
+      if (opt.onEnde) opt.onEnde({ punkte: s.punkte, knochen: s.knochenZahl, wert: s.wert, grund: s.grund, zeitUm: !!s.zeitUm, platz: s.art === "rennen" && !abbruch ? s.platz : 0, zeit: s.zielZeit, sterne: s.sterne, level: L.nr, art: s.art, gefangen: s.gefangen, getroffen: s.getroffen, tore: s.tore.length, kugeln: s.kugeln, tor: s.torStat, abbruch });
     }
     function schritt(ms) {
       if (!laeuft || pausiert) return;

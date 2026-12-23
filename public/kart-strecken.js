@@ -1,4 +1,4 @@
-// Turbo Kart: zwölf Strecken mit eigener Welt und 24 Level in vier Pokalen. Nur Daten, die Logik steht in kart.js.
+// Turbo Kart: zwanzig Strecken mit eigener Welt und 44 Level in acht Pokalen. Nur Daten, die Logik steht in kart.js.
 // Diese Datei ist in lern-app-em und lern-app-e gleich. Änderungen in lern-app-em zuerst, dann hinüberkopieren.
 //
 // punkte: Mittellinie auf einem Raster von 0 bis 100 (y nach unten), welt: Kantenlänge in Spieleinheiten.
@@ -87,11 +87,66 @@
       zonen: [{ typ: "eis", von: 0.16, bis: 0.28 }, { typ: "eis", von: 0.7, bis: 0.8 }, { typ: "band", von: 0.55, bis: 0.6, seite: 1 }],
       hindernisse: [{ typ: "laengs", art: "schneeball", von: 0.3, bis: 0.38, tempo: 60, n: 2 }, { typ: "quer", art: "pinguin", bei: 0.5, takt: 5 }, { typ: "quer", art: "pinguin", bei: 0.88, takt: 5, phase: 0.5 }],
     },
+    bauernhof: {
+      name: "Bauernhof", icon: "🐔", welt: 1650, tempo: 0.96, halb: 50, farben: ["#a5dcff", "#e3c04e"],
+      punkte: [[12, 52], [13, 24], [30, 10], [49, 20], [67, 10], [87, 19], [90, 44], [75, 56], [88, 71], [80, 90], [56, 84], [34, 92], [14, 80]],
+      turbo: [{ bei: 0.03, seite: 0 }, { bei: 0.8, seite: 1 }], kisten: [0.12, 0.36, 0.6, 0.86], tor: [0.95, 0.45], rampen: [{ bei: 0.74, seite: 0, breit: 0.7 }],
+      zonen: [{ typ: "matsch", von: 0.3, bis: 0.325, seite: 1 }, { typ: "matsch", von: 0.66, bis: 0.685, seite: -1 }],
+      hindernisse: [{ typ: "quer", art: "huhn", bei: 0.18, takt: 6, n: 3, abstand: 0.07 }, { typ: "quer", art: "schwein", bei: 0.52, takt: 8 }, { typ: "quer", art: "huhn", bei: 0.88, takt: 6, n: 3, abstand: 0.07, phase: 0.5 }],
+    },
+    spielzeug: {
+      name: "Riesen-Kinderzimmer", icon: "🧸", welt: 1750, tempo: 0.95, rund: 18, halb: 50, farben: ["#ffe2b8", "#5fb0e8"],
+      punkte: [[10, 84], [10, 62], [23, 50], [11, 37], [13, 15], [35, 10], [47, 25], [60, 10], [85, 12], [90, 35], [75, 47], [90, 59], [88, 85], [63, 90], [50, 74], [36, 90]],
+      turbo: [{ bei: 0.3, seite: 0 }, { bei: 0.7, seite: 0 }], kisten: [0.1, 0.33, 0.58, 0.84], tor: [0.03, 0.47], rampen: [{ bei: 0.67, seite: 0, breit: 0.7 }],
+      zonen: [], hindernisse: [{ typ: "laengs", art: "murmel", von: 0.1, bis: 0.24, tempo: 75, n: 3 }, { typ: "feder", art: "trampolin", bei: 0.44, seite: 0.45 }, { typ: "feder", art: "trampolin", bei: 0.77, seite: -0.4 }, { typ: "quer", art: "zug", bei: 0.53, takt: 8, n: 3, abstand: 0.055 }],
+    },
+    hafen: {
+      name: "Schatzhafen", icon: "⚓", welt: 1750, halb: 48, kreuzung: true, farben: ["#7fd0e8", "#a9713f"],
+      punkte: [[20, 88], [8, 71], [16, 52], [38, 47], [62, 52], [84, 49], [93, 30], [81, 11], [59, 10], [45, 24], [41, 47], [41, 65], [54, 77], [73, 71], [91, 76], [86, 92], [58, 93], [38, 93]],
+      turbo: [{ bei: 0.2, seite: 0 }, { bei: 0.94, seite: 0 }], kisten: [0.13, 0.36, 0.58, 0.82], tor: [0.95, 0.22], rampen: [{ bei: 0.62, seite: 0, breit: 0.7 }],
+      zonen: [{ typ: "eng", von: 0.4, bis: 0.46, halb: 32 }],
+      hindernisse: [{ typ: "laengs", art: "fass", von: 0.12, bis: 0.27, tempo: 70, n: 3 }, { typ: "puls", art: "welle", bei: 0.32, laenge: 16, takt: 6, an: 2.4 }, { typ: "quer", art: "krebs", bei: 0.75, takt: 5 }, { typ: "puls", art: "geysir", bei: 0.88, seite: 0.4, r: 20, takt: 4, an: 1.3 }],
+    },
+    burg: {
+      name: "Ritterburg", icon: "🏰", welt: 1800, halb: 48, farben: ["#b8c8f0", "#8d93a8"],
+      punkte: [[10, 86], [8, 50], [12, 17], [30, 9], [60, 10], [84, 14], [91, 33], [80, 49], [66, 45], [59, 29], [42, 28], [33, 43], [37, 61], [54, 70], [74, 67], [91, 74], [86, 91], [60, 92], [30, 92]],
+      turbo: [{ bei: 0.05, seite: 0 }, { bei: 0.9, seite: -1 }], kisten: [0.14, 0.33, 0.55, 0.8], tor: [0.95, 0.24], rampen: [{ bei: 0.09, seite: 0, breit: 0.75 }],
+      zonen: [{ typ: "eng", von: 0.27, bis: 0.32, halb: 30 }, { typ: "eng", von: 0.66, bis: 0.71, halb: 30 }],
+      hindernisse: [{ typ: "quer", art: "ritter", bei: 0.2, takt: 7 }, { typ: "kreis", art: "kugel", bei: 0.6, n: 2, radius: 30, takt: 3.6 }, { typ: "quer", art: "ritter", bei: 0.86, takt: 6, phase: 0.5 }],
+    },
+    rummel: {
+      name: "Rummelplatz", icon: "🎡", welt: 1750, tempo: 0.94, halb: 50, nacht: 0.24, farben: ["#6b3fa8", "#ff9a5c"],
+      punkte: [[50, 92], [30, 89], [12, 77], [10, 57], [26, 46], [36, 34], [30, 17], [46, 7], [66, 10], [70, 28], [63, 42], [76, 50], [92, 59], [92, 79], [74, 91]],
+      turbo: [{ bei: 0.28, seite: 0 }, { bei: 0.92, seite: 1 }], kisten: [0.08, 0.32, 0.55, 0.8], tor: [0.97, 0.3], rampen: [{ bei: 0.7, seite: 0, breit: 0.7 }],
+      zonen: [], hindernisse: [{ typ: "kreis", art: "tasse", bei: 0.18, n: 3, radius: 32, takt: 5 }, { typ: "quer", art: "ball", bei: 0.45, takt: 5 }, { typ: "kreis", art: "tasse", bei: 0.62, n: 3, radius: 32, takt: -5 }, { typ: "feder", art: "trampolin", bei: 0.84, seite: 0 }],
+    },
+    spuk: {
+      name: "Nebelwald", icon: "👻", welt: 1800, halb: 48, nacht: 0.42, farben: ["#3d3a6b", "#6f8f8a"],
+      punkte: [[14, 86], [8, 64], [19, 47], [10, 29], [20, 11], [40, 13], [46, 32], [38, 50], [46, 65], [61, 59], [59, 40], [66, 20], [82, 9], [93, 24], [86, 42], [78, 56], [91, 70], [84, 89], [60, 84], [38, 92]],
+      turbo: [{ bei: 0.33, seite: 0 }, { bei: 0.93, seite: 0 }], kisten: [0.1, 0.3, 0.52, 0.78], tor: [0.96, 0.31], rampen: [{ bei: 0.56, seite: 0, breit: 0.7 }],
+      zonen: [{ typ: "matsch", von: 0.4, bis: 0.425, seite: -1 }],
+      hindernisse: [{ typ: "quer", art: "geist", bei: 0.16, takt: 7 }, { typ: "quer", art: "geist", bei: 0.45, takt: 6, phase: 0.4 }, { typ: "quer", art: "fledermaus", bei: 0.7, takt: 4, n: 2, abstand: 0.12 }, { typ: "quer", art: "geist", bei: 0.86, takt: 6 }],
+    },
+    hoehle: {
+      name: "Kristallhöhle", icon: "💎", welt: 1850, tempo: 0.97, halb: 50, nacht: 0.5, farben: ["#2a2050", "#5fd0ff"],
+      punkte: [[14, 90], [7, 77], [20, 66], [48, 70], [73, 68], [78, 55], [54, 48], [27, 51], [10, 41], [9, 21], [25, 9], [42, 17], [58, 30], [74, 22], [89, 13], [94, 34], [93, 60], [91, 82], [74, 91], [44, 88]],
+      turbo: [{ bei: 0.14, seite: 0 }, { bei: 0.78, seite: 0 }], kisten: [0.1, 0.32, 0.55, 0.86], tor: [0.95, 0.3], rampen: [{ bei: 0.74, seite: 0, breit: 0.7 }],
+      zonen: [{ typ: "wechsel", von: 0.13, bis: 0.2, seite: -1, takt: 6 }, { typ: "wechsel", von: 0.27, bis: 0.34, seite: 1, takt: 6 }],
+      hindernisse: [{ typ: "quer", art: "lore", bei: 0.41, takt: 7 }, { typ: "laengs", art: "edelstein", von: 0.48, bis: 0.62, tempo: 65, n: 3 }, { typ: "quer", art: "fledermaus", bei: 0.89, takt: 4 }],
+    },
+    wolken: {
+      name: "Wolkenland", icon: "☁️", welt: 1800, tempo: 0.95, halb: 54, schwerkraft: 0.62, farben: ["#6fc3ff", "#ffffff"],
+      punkte: [[22, 87], [9, 68], [22, 50], [11, 32], [22, 12], [43, 13], [51, 33], [66, 39], [73, 20], [88, 13], [93, 33], [80, 52], [63, 62], [76, 77], [66, 92], [44, 86]],
+      turbo: [{ bei: 0.32, seite: 0 }, { bei: 0.95, seite: 0 }], kisten: [0.12, 0.35, 0.6, 0.83], tor: [0.97, 0.34], rampen: [{ bei: 0.72, seite: 0, breit: 0.8 }],
+      zonen: [{ typ: "wind", von: 0.43, bis: 0.53, kraft: 40 }],
+      hindernisse: [{ typ: "feder", art: "trampolin", bei: 0.08, seite: 0 }, { typ: "feder", art: "trampolin", bei: 0.26, seite: 0.4 }, { typ: "quer", art: "gewitter", bei: 0.4, takt: 7 }, { typ: "feder", art: "trampolin", bei: 0.65, seite: -0.4 }, { typ: "quer", art: "gewitter", bei: 0.88, takt: 6, phase: 0.5 }],
+    },
   };
 
-  // Spielarten: rennen (3 Runden gegen drei), sammeln, fangen, zeit
+  // Spielarten: rennen (3 Runden gegen drei), sammeln, fangen, zeit, slalom (durch Fahnentore), eis (Eiskugeln heil ins Ziel bringen)
   const POKALE = [
     { name: "Sonnen-Pokal", icon: "🌞" }, { name: "Abenteuer-Pokal", icon: "🧭" }, { name: "Nacht-Pokal", icon: "🌙" }, { name: "Sternen-Pokal", icon: "🌟" },
+    { name: "Kunterbunt-Pokal", icon: "🎨" }, { name: "Schatz-Pokal", icon: "🗝️" }, { name: "Rummel-Pokal", icon: "🎪" }, { name: "Himmels-Pokal", icon: "🌈" },
   ];
   const LEVEL = [
     { id: "a1", strecke: "wiese", art: "rennen", name: "Erste Runde", text: "Drei Runden über die Wiese. Lenk in Kurven kräftig mit: Lässt du danach los, gibt es einen Funken-Turbo!" },
@@ -118,9 +173,30 @@
     { id: "d4", strecke: "polar", art: "rennen", name: "Unter dem Polarlicht", text: "Die längste Strecke von allen: Eis, Sprünge und Schneebälle." },
     { id: "d5", strecke: "mond", spiegel: true, art: "fangen", name: "Dachs auf dem Mond", text: "Wie kommt der denn hierher? Fang ihn dreimal, auch im Flug." },
     { id: "d6", strecke: "polar", spiegel: true, art: "rennen", finale: true, name: "Das große Finale", text: "Alles, was du gelernt hast, in einem Rennen. Hol dir den Sternen-Pokal!" },
+    { id: "e1", strecke: "bauernhof", art: "rennen", name: "Hühner haben Vorfahrt", text: "Drei Hühner im Gänsemarsch! Fahr außen herum oder warte auf die Lücke." },
+    { id: "e2", strecke: "spielzeug", art: "rennen", name: "Klein wie eine Maus", text: "Du fährst durch ein riesiges Kinderzimmer. Murmeln rollen, und Trampoline werfen dich hoch." },
+    { id: "e3", strecke: "bauernhof", art: "slalom", name: "Slalom ums Heu", text: "Fahr durch die Fahnentore. Jedes Tor gibt dir einen kleinen Schubs." },
+    { id: "e4", strecke: "spielzeug", spiegel: true, art: "eis", name: "Eis für den Teddy", text: "Fünf Kugeln Eis sind an Bord. Bei jedem Rumms fällt eine herunter!" },
+    { id: "e5", strecke: "bauernhof", spiegel: true, art: "rennen", finale: true, name: "Finale auf dem Hof", text: "Spiegelverkehrt durch Matsch und Federn. Hol dir den Kunterbunt-Pokal!" },
+    { id: "f1", strecke: "hafen", art: "rennen", name: "Fässer, Fässer, Fässer", text: "Im Hafen rollen Fässer, und die Strecke kreuzt sich selbst." },
+    { id: "f2", strecke: "burg", art: "rennen", name: "Über die Zugbrücke", text: "Schmale Tore, stolze Ritter und kreisende Kugeln. Gutes Timing hilft!" },
+    { id: "f3", strecke: "hafen", art: "sammeln", ziele: [55, 95, 140], name: "Schatzsuche", text: "Am Kai liegt überall etwas herum. Goldene zählen fünffach." },
+    { id: "f4", strecke: "burg", spiegel: true, art: "slalom", name: "Ritter-Slalom", text: "Triff so viele Fahnentore wie möglich, auch hinter der Kurve." },
+    { id: "f5", strecke: "hafen", spiegel: true, art: "rennen", finale: true, name: "Finale am Kai", text: "Volle Fahrt voraus, spiegelverkehrt! Hol dir den Schatz-Pokal!" },
+    { id: "g1", strecke: "rummel", art: "rennen", name: "Drehende Tassen", text: "Die Tassen drehen sich im Kreis. Fahr mitten hindurch oder knapp vorbei." },
+    { id: "g2", strecke: "spuk", art: "rennen", name: "Nebel und Gespenster", text: "Du siehst nicht weit. Die Gespenster sind nett, aber sie stehen im Weg." },
+    { id: "g3", strecke: "rummel", art: "eis", name: "Eis vom Jahrmarkt", text: "Bring die Eiskugeln heil durch das Gewimmel. Die Seifenblase schützt sie." },
+    { id: "g4", strecke: "spuk", spiegel: true, art: "fangen", name: "Dachs im Nebel", text: "Der gelbe Pfeil zeigt dir, wo der Frechdachs steckt. Erwische ihn dreimal!" },
+    { id: "g5", strecke: "rummel", spiegel: true, art: "rennen", finale: true, name: "Finale mit Feuerwerk", text: "Alles dreht sich andersherum. Hol dir den Rummel-Pokal!" },
+    { id: "h1", strecke: "hoehle", art: "rennen", name: "Tief im Berg", text: "Die Laufbänder wechseln: Bei Grün wirst du schneller, bei Rot langsamer." },
+    { id: "h2", strecke: "wolken", art: "rennen", name: "Hüpfen auf Wolken", text: "Hier oben fliegst du weit. Nimm die Trampoline mit!" },
+    { id: "h3", strecke: "hoehle", spiegel: true, art: "zeit", name: "Kristall-Sprint", text: "Zwei Runden gegen die Uhr. Warte nicht auf Grün, plane es ein!" },
+    { id: "h4", strecke: "wolken", art: "slalom", name: "Slalom über den Wolken", text: "Fahnentore am Himmel. Lande rechtzeitig vor dem nächsten!" },
+    { id: "h5", strecke: "wolken", spiegel: true, art: "rennen", finale: true, name: "Das Himmels-Finale", text: "Das letzte Rennen von allen. Hol dir den Himmels-Pokal!" },
   ];
-  LEVEL.forEach((l, i) => { l.nr = i; l.pokal = Math.floor(i / 6); });
-  const ART = { rennen: { name: "Rennen", icon: "🏁", runden: 3 }, sammeln: { name: "Sammeln", icon: "🧺", runden: 2 }, fangen: { name: "Fangen", icon: "🦡", runden: 3 }, zeit: { name: "Auf Zeit", icon: "⏱️", runden: 2 } };
+  // Die ersten vier Pokale haben sechs Level, die nächsten vier fünf
+  LEVEL.forEach((l, i) => { l.nr = i; l.pokal = i < 24 ? Math.floor(i / 6) : 4 + Math.floor((i - 24) / 5); });
+  const ART = { rennen: { name: "Rennen", icon: "🏁", runden: 3 }, sammeln: { name: "Sammeln", icon: "🧺", runden: 2 }, fangen: { name: "Fangen", icon: "🦡", runden: 3 }, zeit: { name: "Auf Zeit", icon: "⏱️", runden: 2 }, slalom: { name: "Slalom", icon: "🚩", runden: 2 }, eis: { name: "Eis-Lieferung", icon: "🍨", runden: 2 } };
 
   root.LN_KART_DATEN = { STRECKEN, POKALE, LEVEL, ART };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LN_KART_DATEN;
